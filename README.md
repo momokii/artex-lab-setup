@@ -32,7 +32,7 @@ Status       : BaaRai is a COMMUNITY CONTINUATION, not the official project
 ## Quickstart (short commands; the first build takes tens of minutes)
 
 ```bash
-git clone <this repo> && cd artex-lab-setup
+git clone https://github.com/momokii/artex-lab-setup.git && cd artex-lab-setup
 
 ./scripts/bootstrap.sh                 # clones ARTEX at the pinned commit, writes artex/.env
 $EDITOR artex/.env                     # set OPENAI_API_KEY (or ANTHROPIC_API_KEY)

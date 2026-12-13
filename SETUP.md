@@ -30,7 +30,7 @@ RAM: ≥ 8 GB (the panel is capped at 4 GB; workers run separately).
 ## 1. Get this repository
 
 ```bash
-git clone <this repo> && cd artex-lab-setup
+git clone https://github.com/momokii/artex-lab-setup.git && cd artex-lab-setup
 ```
 
 If you received it as a folder, `cd` into it; nothing depends on the clone URL.
