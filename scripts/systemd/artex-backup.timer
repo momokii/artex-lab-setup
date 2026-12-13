@@ -1,0 +1,13 @@
+[Unit]
+Description=Daily ARTEX lab backup
+
+[Timer]
+# Off-peak for DeepSeek and quiet for the laptop; Persistent catches up after
+# the machine was off at the scheduled time.
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=artex-backup.service
+
+[Install]
+WantedBy=timers.target

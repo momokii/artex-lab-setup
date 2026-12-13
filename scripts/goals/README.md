@@ -1,0 +1,77 @@
+# Memilih goal untuk ARTEX
+
+`description` hanya label yang tampil di UI. **`goal` yang menentukan hasil**:
+planner memecahnya menjadi hipotesis, lalu worker mengeksekusi. Jadi pilih goal
+dengan sadar, bukan mengarang kalimat tiap sesi.
+
+## Tabel pilihan
+
+| Template | Cakupan | Waktu/biaya kasar | Pakai kalau | Jangan pakai kalau |
+|---|---|---|---|---|
+| `comprehensive.md` | 7 area dalam satu task | 30–50 menit · ~$0.3–0.5 (budget 12M) | ingin satu laporan lengkap per target | target besar; budget akan habis sebelum area terakhir |
+| `all-rounder.md` | **10 area**, satu task panjang | **~1 jam 55 menit · ~$1.0** (terukur task 33) | ingin satu laporan menyeluruh dan status `done` | target sangat besar; atau waktu <2 jam |
+| `fact-closured.md` | 4 area, goal ditutup **fact** | 25–40 menit · ~$0.3 | ingin `done` lebih cepat dengan cakupan lebih sempit | butuh cakupan penuh |
+| `per-class/input-validation.md` | 5xx dari input pengguna | 10–20 menit · ~$0.15 | target punya banyak endpoint berparameter | target hanya punya halaman statis |
+| `per-class/injection.md` | SQL/NoSQL/SSTI/command/SSRF/traversal | 20–35 menit · ~$0.25 | ada parameter yang diteruskan ke query/backend | aplikasi tanpa input dinamis |
+| `per-class/access-control.md` | auth, IDOR, CSRF, state change | 20–35 menit · ~$0.25 | ada akun, peran, atau objek ber-id | aplikasi anonim tanpa objek (uji jadi tidak bermakna) |
+| `per-class/disclosure.md` | header, cookie, secret, config, error | 10–20 menit · ~$0.12 | selalu; termurah dan paling mudah diverifikasi | — |
+
+Angka waktu/biaya adalah pengamatan dari run di lab ini (budget 12M, cache hit
+~88%), bukan jaminan.
+
+## Aturan yang berlaku di semua template
+
+- Target ditulis eksplisit (`{{TARGET}}` diisi runner); server menolak goal tanpa
+  target.
+- Semua metode diizinkan **hanya** untuk aset milik operator. Untuk aset pihak
+  lain, jangan jalankan sama sekali.
+- Maksimal 2 request/detik, tanpa DoS, tanpa brute force, tanpa menghapus record
+  yang bukan milikmu.
+- Finding difile saat terbukti, dengan request dan response mentah.
+- Berhenti saat kelasnya selesai; jangan membuka area baru.
+
+## Cara pakai
+
+```bash
+# satu task, template apa pun
+ARTEX_TAILNET=1 ./scripts/artex-run.sh \
+  --target https://contoh.test --allow-host contoh.test \
+  --goal-file scripts/goals/per-class/disclosure.md \
+  --name "contoh - disclosure" --timeout 1500
+
+# suite: satu task per kelas, berurutan
+ARTEX_TAILNET=1 ./scripts/artex-suite.sh \
+  --target https://contoh.test --allow-host contoh.test --suite web-api
+```
+
+Cek template tanpa menyentuh target:
+
+```bash
+ARTEX_TAILNET=1 ./scripts/artex-run.sh --target https://contoh.test \
+  --goal-file scripts/goals/per-class/disclosure.md --render-only
+```
+
+## Resep `done` yang terbukti (task 33, 2026-12-11)
+
+```
+workers              3
+ARTEX_INTENT_BUDGET_TOKENS   250000
+agents.run_seconds   1200      (worker menyerah tiap 20 menit, planner dapat ronde)
+ARTEX_TASK_BUDGET_TOKENS     30000000
+timeout              7200      (2 jam)
+```
+
+Hasil: status **done**, **10/10 goal met**, 6 temuan, 1345 request (semua ke host
+target), 24,1M token, ~$1.03.
+
+Kenapa angka itu: `reserve = 5% × 30M = 1,5M`; drain maksimum `3 × 250k = 750k`
+< reserve, jadi hard ceiling tidak terlewati dan ronde planner terakhir tetap
+jalan. Dengan `run_seconds=3600` (sama dengan timeout) worker tidak pernah
+menyerah, planner tidak pernah dapat ronde, dan goal selalu terbuka.
+
+## Kenapa `done` bukan kriteria satu-satunya
+
+Di `ARTEX_SANDBOX=required`, finding tidak bisa menutup goal karena
+`prove_goal` menuntut traffic binding yang tidak mungkin terekam. Kriteria
+sukses lab: `timeout` + report berisi finding berbukti + audit egress hanya ke
+host target. Detail di `READINESS.md`.

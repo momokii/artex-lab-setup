@@ -1,0 +1,20 @@
+[Unit]
+Description=ARTEX lab backup (Postgres + keys + data)
+Documentation=file://@LAB@/README.md
+# The stack may be down; the dump needs postgres, so skip cleanly instead of
+# failing the unit and filling the journal.
+ConditionPathExists=@LAB@/artex/.env
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@LAB@
+# --keep 3 --prune: without --prune the timer only ever adds snapshots,
+# so retention never actually happened (6 snapshots, 267 MB).
+ExecStart=/usr/bin/env bash @LAB@/scripts/backup.sh --keep 3 --prune
+# A backup that fails must be visible, not silent.
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=900
+Nice=10
+IOSchedulingClass=idle

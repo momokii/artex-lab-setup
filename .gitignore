@@ -1,0 +1,18 @@
+# Source ARTEX: cloned by scripts/bootstrap.sh at the pinned commit, never vendored.
+artex/
+
+# Secrets and generated state. Nothing here may ever be committed.
+.env
+keys/
+data/
+reports/
+backups/
+.lab-jwt
+.lab-admin-password
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Local scratch
+*.log

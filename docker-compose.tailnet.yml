@@ -1,0 +1,19 @@
+# OPT-IN overlay: publish the ARTEX UI on the Tailnet address instead of loopback.
+#
+# The default lab profile (docker-compose.lab.yml alone) keeps the UI on
+# 127.0.0.1 and stays the documented invariant. This file is a deliberate,
+# per-run deviation so the UI can be opened from another device on the tailnet.
+#
+# What it does NOT change:
+#   - juice-shop stays internal-only (no host port, no Tailnet reachability)
+#   - 8788 (recording proxy, no auth) stays 127.0.0.1
+#   - ARTEX_SANDBOX=required and target scope rules are untouched
+#
+# Usage: ARTEX_TAILNET=1 ./scripts/up.sh
+services:
+  artex:
+    # !override replaces the base list; without it Compose appends and the
+    # loopback publish would still be active.
+    ports: !override
+      - "${ARTEX_TAILNET_IP:?set ARTEX_TAILNET_IP in .env to the tailscale0 address}:${ARTEX_TAILNET_PORT:-8790}:8787"
+      - "127.0.0.1:8788:8788"

@@ -1,0 +1,69 @@
+# Lab-only overlay. Two jobs:
+#   1. the target: deliberately vulnerable, no host port, no capabilities
+#   2. hardening the pinned upstream compose file does not carry: a healthcheck
+#      for the panel, a memory ceiling, and bounded container logs
+#
+# Kept here rather than in artex/docker-compose.yml on purpose: that file belongs
+# to the pinned v0.7.1 checkout, and keeping the tree clean is what makes the
+# source pin verifiable (`git status --porcelain` must stay empty).
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:v19.2.1@sha256:2b59ce66e4e230136dfac669ec42751a8ddf3a4279e00308afde5aab4e017e1e
+    container_name: artex-lab-juice-shop
+    profiles: ["target"]
+    networks:
+      - egress-net
+    expose:
+      - "3000"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    mem_limit: 768m
+    restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # The panel has no healthcheck upstream, so `docker compose ps` cannot tell a
+  # wedged server from a healthy one. /api/auth/status answers 200 both before and
+  # after the password is set, which makes it the right liveness probe.
+  artex:
+    # The pinned compose file does not forward ARTEX_DNS_RESOLVERS, so setting it
+    # in .env alone had no effect. Forward it here: `off` makes DNS enrichment
+    # fail closed instead of resolving target names outside the recording proxy
+    # (enrich/enrich.go:258 calls ResolveDomain "ungated").
+    environment:
+      ARTEX_DNS_RESOLVERS: ${ARTEX_DNS_RESOLVERS:-off}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8787/api/auth/status"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      # Migrations plus the isolation self-test run on first boot.
+      start_period: 90s
+    # Agents run in per-task containers, so this bound is for the panel itself.
+    # Left generous on purpose: too tight a cap here shows up as OOM-killed
+    # planner rounds, not as a clean failure.
+    mem_limit: 4g
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+  postgres:
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  artex-runner:
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
