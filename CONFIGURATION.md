@@ -1,0 +1,113 @@
+# CONFIGURATION — every reference value, where it lives, how to check it
+
+Values live in three places and it matters which:
+
+| Layer | Where | Survives a rebuild? | Set by |
+|---|---|---|---|
+| **File** | `artex/.env` | yes | `bootstrap.sh` (invariants, secrets) + you (provider key) |
+| **Compose** | `docker-compose.lab.yml`, `docker-compose.tailnet.yml` | yes (in this repo) | this repo |
+| **Runtime state** | PostgreSQL tables + `/api/settings` + `/api/agents` | yes, inside the `pgdata` volume | `api-setup.sh`, `seed-config.sh` |
+
+A fresh machine that only copies `.env` will differ from the reference: the
+runtime layer must be seeded too. That is what `scripts/seed-config.sh` is for.
+
+## Isolation and exposure
+
+| Setting | Reference | Layer | Check |
+|---|---|---|---|
+| `ARTEX_BIND_ADDR` | `127.0.0.1` | file | `grep '^ARTEX_BIND_ADDR=' artex/.env` |
+| UI publish, loopback profile | `127.0.0.1:8787` | compose | `./scripts/verify.sh` |
+| UI publish, tailnet profile | `<tailscale0 ip>:8790` | file + overlay | `ARTEX_TAILNET=1 ./scripts/verify.sh` |
+| Recording proxy | `127.0.0.1:8788` only | compose | `docker compose ... config \| grep -A3 8788` |
+| Lab target | no host port, `expose: 3000` | overlay | `./scripts/verify.sh` → `juice-shop-ports=none` |
+| `ARTEX_SANDBOX` | `required` | file | `docker exec artex-artex-1 printenv ARTEX_SANDBOX` |
+| `ARTEX_NOISE_PROFILE` | `quiet` (2 req/s per host) | file | `... printenv ARTEX_NOISE_PROFILE` |
+| `ARTEX_DNS_RESOLVERS` | `off` (fail-closed) | file + overlay | `... printenv ARTEX_DNS_RESOLVERS`; log line `[enrich] DNS enrichment disabled` |
+| `egress-guard` | **off** (deliberate) | not deployed | `readiness.sh` → `WARN egress-guard` |
+
+Why `DNS_RESOLVERS=off`: enrichment resolves target names outside the recording
+proxy (`enrich/enrich.go:258` calls it "ungated"), so a DNS query would leave the
+box without passing the egress allowlist. Trade-off: less asset enrichment.
+
+## Budget, scale, and the arithmetic that matters
+
+| Setting | Reference | Layer | Check |
+|---|---|---|---|
+| `ARTEX_TASK_BUDGET_TOKENS` | `30000000` | file | `... printenv ARTEX_TASK_BUDGET_TOKENS` |
+| `ARTEX_INTENT_BUDGET_TOKENS` | `250000` | file | `... printenv` |
+| `ARTEX_INTENT_BUDGET_TURNS` | `16` | file | `... printenv` |
+| `workers` | `3` | settings API | `curl -K auth.conf $UI/api/settings \| jq .workers` |
+| `agents.run_seconds` | `1200` | DB / agents API | `psql -c "select key,run_seconds from agents"` |
+| `llm_pool_enabled` + `bind_fallback` | `true` + `true` | settings API | `readiness.sh` → `llm failover` |
+| Profile rate limit | `3`/s, `120`/min | DB / profiles API | `readiness.sh` → `llm limit` |
+
+The rule behind these numbers:
+
+```
+wrap-up reserve = max(5% of task budget, 20k) = 1.5M at 30M
+in-flight drain at settle ≤ workers × intent budget = 3 × 250k = 750k  <  1.5M
+```
+
+If the drain crosses the reserve, the settling run skips the final planner round —
+the only round that closes goals from facts — and every task ends `timeout` with
+its goals open. `readiness.sh` fails on `dispatch math` when the inequality breaks.
+
+`run_seconds=1200` is the other half: a worker intent must be able to *end* before
+the task deadline, otherwise the planner never gets a turn. Setting it equal to the
+task timeout (3600) is why earlier runs never closed a single goal.
+
+## Model
+
+| Setting | Reference | Layer | Check |
+|---|---|---|---|
+| `ARTEX_LLM_PROVIDER` | `openai` | file | `grep '^ARTEX_LLM_PROVIDER' artex/.env` |
+| `ARTEX_LLM_BASE_URL` | `https://opencode.ai/inference/go/openai/v1` | file | `grep '^ARTEX_LLM_BASE_URL'` |
+| `ARTEX_LLM_MODEL` | `deepseek-v4.1-flash` | file | `grep '^ARTEX_LLM_MODEL'` |
+| `session_header_key` | `x-opencode-session` (OpenCode only) | DB profile | `curl -K auth.conf $UI/api/llm/profiles` |
+| context / max tokens | `1000`K / `32768` | DB profile | same |
+| failover | pool enabled; **no-op with one profile** (`server/llmpool.go:312`) | settings | `readiness.sh` → `WARN llm failover` |
+
+Any OpenAI-compatible endpoint works. For Anthropic use `ARTEX_LLM_PROVIDER=anthropic`
+and no `/v1` in the base URL; for keyless Ollama add the server to
+`ARTEX_LLM_PRIVATE_ENDPOINTS`.
+
+## Skills
+
+| Skill | Bound to | Layer | Check |
+|---|---|---|---|
+| `api-recon` | `worker`, `pentest` | `agent_skill_visibility` | `seed-config.sh` → `skill bindings` |
+| `api-security` | `worker`, `pentest` | same | same |
+
+12 skills ship in `/app/skills`, but an agent only sees the ones bound in
+`agent_skill_visibility` (`agent/assembly.go:55-70`). Binding is idempotent in
+`seed-config.sh`; there is no API route for it.
+
+Skills left unbound because they need a sidecar or source that this lab does not
+have: `ghidra`, `codeaudit`, `patch-diff`, `bbot-recon` (cross-host recon is out of
+scope for a single-target lab).
+
+## Operations
+
+| Setting | Reference | Layer | Check |
+|---|---|---|---|
+| Backup cadence | daily 03:30, `--keep 3 --prune` | systemd user unit | `systemctl --user list-timers artex-backup.timer` |
+| Snapshot contents | `postgres.dump`, `keys.tar.gz`, `data.tar.gz`, `env.backup`, `SHA256SUMS` | filesystem | `./scripts/backup.sh --verify-only` |
+| Session lifetime | 7 days (`server/auth.go:31`) | JWT | 401 means: run `api-setup.sh` |
+| Log caps | json-file 10–20 MB × 3 | compose | `docker inspect artex-artex-1 --format '{{.HostConfig.LogConfig}}'` |
+
+## The three warnings you will always see
+
+| Warning | Why it is accepted |
+|---|---|
+| `egress-guard OFF` | The per-task egress proxy already enforces the task allowlist and blocks RFC1918/CGNAT/loopback/metadata. Enabling the guard edits the host firewall (`DOCKER-USER`), so it stays opt-in. |
+| `llm failover` no-op | A pool needs ≥2 profiles (`server/llmpool.go:312`). With one provider key there is no second profile to fall back to. |
+| `notify` empty | No notification endpoint is configured; findings stay in the panel and in exported reports. |
+
+## Known architectural limits (not misconfiguration)
+
+| Limit | Cause |
+|---|---|
+| Traffic bindings stay 0 | Workers reach the target through the per-task egress proxy; only the panel's recording proxy stores exchanges (`sandbox/validate.go:73-77`, `sandbox/docker.go:554-559`). |
+| Retester cannot run | A retest is a conversation without a `TaskID`; `ExecInSandbox` refuses it (`agent/sandbox.go:94-96`). |
+| No S3 archive | `archivestore/s3.go:45-47` returns `nil` for the local backend, so retention is manual (`archive-and-prune.sh`). |
+| `done` is not guaranteed | A finding cannot close a goal without a traffic binding; only facts can. See `RUNBOOK.md`. |

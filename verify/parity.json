@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "artex": {
+    "repo": "https://github.com/BaaRai/ARTEX",
+    "tag": "v0.7.1",
+    "commit": "6479ed70f339057118e32b93df238850eed658b7"
+  },
+  "compose": {
+    "min_version": "2.24.4"
+  },
+  "env": {
+    "ARTEX_BIND_ADDR": "127.0.0.1",
+    "ARTEX_SANDBOX": "required",
+    "ARTEX_NOISE_PROFILE": "quiet",
+    "ARTEX_DNS_RESOLVERS": "off",
+    "ARTEX_TASK_BUDGET_TOKENS": "30000000",
+    "ARTEX_INTENT_BUDGET_TOKENS": "250000",
+    "ARTEX_INTENT_BUDGET_TURNS": "16"
+  },
+  "settings": {
+    "workers": 3,
+    "llm_pool_enabled": true,
+    "llm_pool_bind_fallback": true
+  },
+  "agents": {
+    "keys": ["worker", "planner", "goals", "mainagent", "reporter", "retester"],
+    "run_seconds": 1200
+  },
+  "llm": {
+    "rate_per_second": 3,
+    "rate_per_minute": 120,
+    "context_window_k": 1000,
+    "max_tokens": 32768
+  },
+  "skills": {
+    "names": ["api-recon", "api-security"],
+    "agents": ["worker", "pentest"]
+  },
+  "backup": {
+    "timer": "artex-backup.timer",
+    "keep": 3
+  }
+}
