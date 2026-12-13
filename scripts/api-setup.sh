@@ -86,15 +86,17 @@ curl_auth_conf "$WORK/auth.conf" "$JWT"
 
 # Provider, model and endpoint come from .env: api-setup must not decide which
 # model the operator picked (hardcoding them broke HANDOFF step 3).
-PROVIDER=$(env_value ARTEX_LLM_PROVIDER || true); PROVIDER=${PROVIDER:-openai}
-MODEL=$(env_value ARTEX_LLM_MODEL || true)
+# Process environment wins over .env, so a one-off run (or a test) can select a
+# provider without editing the file.
+PROVIDER=${ARTEX_LLM_PROVIDER:-$(env_value ARTEX_LLM_PROVIDER || true)}; PROVIDER=${PROVIDER:-openai}
+MODEL=${ARTEX_LLM_MODEL:-$(env_value ARTEX_LLM_MODEL || true)}
 if [ -z "$MODEL" ]; then
   case "$FORMAT" in
     anthropic) MODEL="claude-opus-4-8" ;;
     *) MODEL="deepseek-v4.1-flash" ;;
   esac
 fi
-BASE_URL=$(env_value ARTEX_LLM_BASE_URL || true)
+BASE_URL=${ARTEX_LLM_BASE_URL:-$(env_value ARTEX_LLM_BASE_URL || true)}
 SESSION_HDR=""
 case "$BASE_URL" in
   *opencode.ai*) SESSION_HDR="x-opencode-session" ;;
