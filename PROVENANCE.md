@@ -4,6 +4,12 @@ Read this before installing. The short version: the software is genuine and it
 works, but it is a **community continuation of a project whose author shut it
 down**, so it is a third party you pin and isolate, not an official tool.
 
+## Licence
+
+This repository's own scripts and docs: MIT (see `LICENSE`). ARTEX is not
+vendored — `bootstrap.sh` clones it, and ARTEX is AGPL-3.0. Shipping a modified
+ARTEX as a service triggers AGPL obligations; this repo only configures it.
+
 ## What is pinned
 
 | | |
