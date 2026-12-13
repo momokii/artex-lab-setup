@@ -74,6 +74,7 @@ ARTEX_TAILNET=1 ./scripts/artex-run.sh --target http://juice-shop:3000 \
 | [`RUNBOOK.md`](RUNBOOK.md) | day-to-day operation, backup/restore, disk reclamation, session refresh |
 | [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) | something failed; each entry has the symptom, the cause, and the fix |
 | [`PROVENANCE.md`](PROVENANCE.md) | you need to trust the source: tag, commit, artifacts, SBOM, licence, risks |
+| [`SECURITY.md`](SECURITY.md) | authorised-use rules, how to report a problem, what this repo never contains |
 
 ## Layout
 
