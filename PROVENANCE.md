@@ -1,0 +1,64 @@
+# Provenance — which ARTEX, and how much to trust it
+
+Read this before installing. The short version: the software is genuine and it
+works, but it is a **community continuation of a project whose author shut it
+down**, so it is a third party you pin and isolate, not an official tool.
+
+## What is pinned
+
+| | |
+|---|---|
+| Repository | `https://github.com/BaaRai/ARTEX` |
+| Tag | `v0.7.1` (annotated tag `3fc31cc8…`) |
+| Commit | `6479ed70f339057118e32b93df238850eed658b7` |
+| Released | 2026-12-01 |
+| Release assets | 5 platform binaries, `SHA256SUMS`, SBOM `artex-v0.7.1.cdx.json` (CycloneDX), each with a `sha256:` digest |
+| Licence | AGPL-3.0 |
+| Container images | built locally from the pinned source (`docker-compose.yml`); base images are digest-pinned, the lab target image is digest-pinned |
+
+`scripts/bootstrap.sh` clones exactly this tag and **refuses to continue** if
+`git rev-parse HEAD` is anything else.
+
+## How to verify the artefacts yourself
+
+```bash
+curl -sS https://api.github.com/repos/BaaRai/ARTEX/releases/tags/v0.7.1 \
+  | grep -E '"(name|digest)"'
+git -C artex rev-parse HEAD          # must be 6479ed7...
+git -C artex describe --tags --exact-match   # must be v0.7.1
+```
+
+Optional, stronger: download `SHA256SUMS` and the Linux binary, compare digests,
+and diff the SBOM component list against `go.mod` in the checkout.
+
+## What the upstream history actually is
+
+- The root commit `0ef8561` (2026-07-26) belongs to the original author,
+  **Autumn-27**. The history is real, not a rewrite from scratch.
+- On **2026-10-08** the original author announced the project would stop and go
+  closed source, citing malicious misuse. `Autumn-27/ARTEX` returns 404.
+- `BaaRai/ARTEX` is **not** a GitHub fork object (`fork: false`, no parent). It
+  carries the original history plus thousands of commits and calls itself a
+  "community continuation". It was pushed on the same day the original closed.
+- `main` runs hundreds of commits ahead of `v0.7.1`. **Never track `main`**; the
+  pin is the tag.
+
+## Two concrete trust notes
+
+1. `go.mod` replaces the agent SDK: `Autumn-27/norma => BaaRai/Norma v0.4.13`.
+   One maintainer controls both the framework and the SDK it runs on.
+2. Upstream's `install.sh` pipes `get.docker.com` into a shell and is unpinned.
+   This setup **does not use it**: the stack is plain `docker compose`.
+
+## Why these caveats are in a setup repository
+
+Because the isolation choices in `CONFIGURATION.md` only make sense in this light:
+sandbox required, egress allowlist per task, no production credentials, loopback
+by default. If the software were official and audited, half of them would be
+optional. They are not optional here.
+
+## Verification status of this repository's claims
+
+Every version, commit and digest above was checked against the GitHub API and the
+local checkout when this repository was written (2026-12-13). If you read this
+much later, re-run the `curl` above before trusting the pin.
