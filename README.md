@@ -6,7 +6,12 @@ a cost/behaviour budget, and a durable record of results.
 
 This repository is **documentation plus the exact scripts**, not the ARTEX source.
 It exists so another machine — or another agent — can reproduce the same
-deployment 1:1 and then *prove* the copy matches.
+deployment and then *check* the copy against the reference values.
+
+Status, honestly: the parity check below was built and run on the reference host
+(47 checks, passing). It has **not** yet been exercised on a second, truly empty
+machine, and the restore procedure in `RUNBOOK.md` has been written but not
+executed.
 
 ```
 ARTEX source : https://github.com/BaaRai/ARTEX  tag v0.7.1  commit 6479ed70f339057118e32b93df238850eed658b7
@@ -20,18 +25,18 @@ Status       : BaaRai is a COMMUNITY CONTINUATION, not the official project
 |---|---|
 | Isolation | UI on loopback by default (opt-in Tailnet overlay), target with no host port, one ephemeral sandbox per task |
 | Cost control | task budget 30M tokens, per-intent budget 250k/16 turns, provider rate limit 3 req/s |
-| Truth | every finding needs a captured request/response; egress audit proves scope per task |
+| Truth | findings are expected to carry the raw request/response they were proven with; the per-task egress audit proves scope |
 | Verifiability | `verify.sh` (invariants), `readiness.sh` (runtime config), `selftest.sh` (gate can fail), `verify/doctor.sh` (parity with the reference) |
 | Durability | daily verified backup (checksums + `pg_restore -l`, not encrypted), optional Obsidian export, disk reclamation that refuses to delete anything not already archived |
 
-## Quickstart (5 minutes, one secret to fill)
+## Quickstart (short commands; the first build takes tens of minutes)
 
 ```bash
 git clone <this repo> && cd artex-lab-setup
 
 ./scripts/bootstrap.sh                 # clones ARTEX at the pinned commit, writes artex/.env
 $EDITOR artex/.env                     # set OPENAI_API_KEY (or ANTHROPIC_API_KEY)
-./scripts/up.sh                        # build + start (first build is slow: then Go, Node, Chromium)
+./scripts/up.sh                        # build + start (first build is slow: Go, Node and Chromium are built)
 ./scripts/api-setup.sh                 # admin password + LLM profile (+ rate limit)
 ./scripts/seed-config.sh               # agents, workers, pool, rate limit, skill bindings
 ./scripts/install-backup-timer.sh      # daily backup timer (readiness checks it)

@@ -23,7 +23,9 @@ systemctl --user show-environment >/dev/null      # user systemd must work (for 
 uname -m                                          # amd64 expected; see the arm64 note in TROUBLESHOOTING
 ```
 
-Disk: ≥ 12 GB free (images + Chromium + task data). RAM: ≥ 8 GB.
+Disk: **≥ 15 GB free** — the panel image alone is ~6 GB, the lab target ~1 GB,
+and the build cache grows during the first build; task data adds 20–34 MB per run.
+RAM: ≥ 8 GB (the panel is capped at 4 GB; workers run separately).
 
 ## 1. Get this repository
 
