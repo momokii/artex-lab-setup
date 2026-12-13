@@ -41,6 +41,20 @@ cp reports/task-<id>-*.zip ~/somewhere/        # otherwise
 ./scripts/archive-and-prune.sh --keep 3 --apply
 ```
 
+## Running a suite (one task per class)
+
+When a single all-rounder is too long, split it — each class becomes its own task
+with a finite goal, so every one reaches `done` instead of settling at a deadline:
+
+```bash
+ARTEX_TAILNET=1 ./scripts/artex-suite.sh \
+  --target https://<host> --allow-host <host> --suite web-api --timeout 1200
+```
+
+Suites available: `web-api` (input-validation, injection, access-control,
+disclosure) and `next-app` (input-validation, auth-session, injection, disclosure).
+The script prints a summary table with status and findings per class.
+
 ## Choosing a goal
 
 | Goal file | Coverage | Shape | Use when |

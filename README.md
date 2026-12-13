@@ -73,6 +73,8 @@ ARTEX_TAILNET=1 ./scripts/artex-run.sh --target http://juice-shop:3000 \
 scripts/                 runtime scripts (bootstrap, up/down, run, verify, readiness, selftest, ...)
 scripts/goals/           goal templates: all-rounder (10 areas), comprehensive, per-class
 scripts/lib/             shared bash + python helpers
+scripts/artex-suite.sh   one task per class (finite goals) for a single target
+scripts/sync-from-reference.sh  copy scripts from the reference lab, diff first
 docker-compose.lab.yml   lab overlay: target with no host port, healthcheck, log caps
 docker-compose.tailnet.yml  opt-in overlay: UI on the tailscale0 address only
 config/lab.env.example   every variable with its reference value; secrets blanked
