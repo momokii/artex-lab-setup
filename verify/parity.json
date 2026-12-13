@@ -23,7 +23,7 @@
     "llm_pool_bind_fallback": true
   },
   "agents": {
-    "keys": ["worker", "planner", "goals", "mainagent", "reporter", "retester"],
+    "keys": ["worker", "pentest", "planner", "goals", "mainagent", "reporter", "retester"],
     "run_seconds": 1200
   },
   "llm": {

@@ -14,7 +14,7 @@ down**, so it is a third party you pin and isolate, not an official tool.
 | Released | 2026-12-01 |
 | Release assets | 5 platform binaries, `SHA256SUMS`, SBOM `artex-v0.7.1.cdx.json` (CycloneDX), each with a `sha256:` digest |
 | Licence | AGPL-3.0 |
-| Container images | built locally from the pinned source (`docker-compose.yml`); base images are digest-pinned, the lab target image is digest-pinned |
+| Container images | built locally from the pinned source; the Go/Node builder images and the lab target image are digest-pinned, but the worker/runner/egress-proxy images build on `debian:bookworm-slim` **without** a digest pin — those three depend on the tag at build time |
 
 `scripts/bootstrap.sh` clones exactly this tag and **refuses to continue** if
 `git rev-parse HEAD` is anything else.
@@ -34,7 +34,8 @@ and diff the SBOM component list against `go.mod` in the checkout.
 ## What the upstream history actually is
 
 - The root commit `0ef8561` (2026-07-26) belongs to the original author,
-  **Autumn-27**. The history is real, not a rewrite from scratch.
+  **Autumn-27**. Verified through the GitHub API, **not** in the local checkout:
+  `bootstrap.sh` clones with `--depth 1`, so `git log` locally shows one commit.
 - On **2026-10-08** the original author announced the project would stop and go
   closed source, citing malicious misuse. `Autumn-27/ARTEX` returns 404.
 - `BaaRai/ARTEX` is **not** a GitHub fork object (`fork: false`, no parent). It

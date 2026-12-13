@@ -18,7 +18,7 @@ enter_lab
 
 umask 077
 BACKUP_ROOT="$LAB/backups"
-KEEP=7
+KEEP=3
 VERIFY_ONLY=0
 PRUNE=0
 while [ $# -gt 0 ]; do

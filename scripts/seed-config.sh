@@ -94,9 +94,15 @@ for sk in $SKILLS; do
      select a.id, '$sk', true from agents a where a.key in ('worker','pentest')
      on conflict (agent_id, skill_name) do update set enabled = true;" >/dev/null
 done
+# Every skill must be bound to every listed agent: ">= 2" passed with half the
+# bindings missing.
+want_bind=$(( $(printf '%s\n' $SKILLS | wc -l) * 2 ))
 bound=$(dc exec -T postgres psql -U "${POSTGRES_USER:-artex}" -d "${POSTGRES_DB:-artex}" -tAc \
-  "select count(*) from agent_skill_visibility where enabled;")
-[ "${bound:-0}" -ge 2 ] && ok "skill bindings" "$bound rows for: $SKILLS" || bad "skill bindings" "only ${bound:-0} rows"
+  "select count(*) from agent_skill_visibility v join agents a on a.id=v.agent_id
+    where v.enabled and a.key in ('worker','pentest') and v.skill_name in ($(printf "'%s'," $SKILLS | sed 's/,$//'));")
+[ "${bound:-0}" -eq "$want_bind" ] \
+  && ok "skill bindings" "$bound/$want_bind rows for: $SKILLS" \
+  || bad "skill bindings" "$bound/$want_bind rows for: $SKILLS"
 
 # --- backup timer ------------------------------------------------------------
 if systemctl --user is-active --quiet artex-backup.timer 2>/dev/null; then

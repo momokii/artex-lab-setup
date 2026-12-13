@@ -158,21 +158,35 @@ import json,sys
 d=json.load(open(sys.argv[1])); rows=d if isinstance(d,list) else d.get("profiles",d)
 me=[p for p in rows if p.get("is_default")] or rows
 print(me[0].get("session_header_key") or "")' /tmp/doc-profiles.json 2>/dev/null || echo "")
-case "$hdr" in
-  x-opencode-session) ok "llm session header" "$hdr" ;;
-  "") ok "llm session header" "none (non-OpenCode profile)" ;;
-  *) bad "llm session header" "$hdr" "set x-opencode-session for an OpenCode base URL" ;;
+base_url=$(python3 -c '
+import json,sys
+d=json.load(open(sys.argv[1])); rows=d if isinstance(d,list) else d.get("profiles",d)
+me=[p for p in rows if p.get("is_default")] or rows
+print(me[0].get("base_url") or "")' /tmp/doc-profiles.json 2>/dev/null || echo "")
+case "$base_url" in
+  *opencode.ai*)
+    [ "$hdr" = "x-opencode-session" ] \
+      && ok "llm session header" "$hdr" \
+      || bad "llm session header" "'${hdr:-none}' for an OpenCode URL" "ARTEX_TAILNET=${ARTEX_TAILNET:-0} ./scripts/api-setup.sh" ;;
+  *) ok "llm session header" "${hdr:-none} (not an OpenCode URL)" ;;
 esac
 
 # --- 10. skill bindings -----------------------------------------------------
-for sk in $(parity skills.names | tr -d '[]",'); do
-  for ag in $(parity skills.agents | tr -d '[]",'); do
+skill_names=$(parity skills.names | tr -d '[]",')
+skill_agents=$(parity skills.agents | tr -d '[]",')
+skill_checks=0
+for sk in $skill_names; do
+  for ag in $skill_agents; do
+    skill_checks=$((skill_checks+1))
     n=$(pg "select count(*) from agent_skill_visibility v join agents a on a.id=v.agent_id where a.key='$ag' and v.skill_name='$sk' and v.enabled;")
     [ "${n:-0}" -ge 1 ] \
       && ok "skill $sk@$ag" "bound" \
       || bad "skill $sk@$ag" "not bound" "ARTEX_TAILNET=${ARTEX_TAILNET:-0} ./scripts/seed-config.sh"
   done
 done
+# A zero-iteration loop used to report parity for skills that were never checked.
+[ "$skill_checks" -gt 0 ] \
+  || bad "skills" "parity lists no skills to check" "fix verify/parity.json: skills.names/agents"
 
 # --- 11. backup timer and retention ----------------------------------------
 want_timer=$(parity backup.timer)
@@ -190,6 +204,38 @@ else
 fi
 
 rm -f "$AUTH" /tmp/doc-settings.json /tmp/doc-profiles.json
+
+# --- 11b. provider key present for the configured provider -----------------
+prov=$(grep -E '^ARTEX_LLM_PROVIDER=' .env | cut -d= -f2-); prov=${prov:-anthropic}
+case "$prov" in
+  anthropic)
+    v=$(grep -E '^ANTHROPIC_API_KEY=.+' .env || true)
+    [ -n "$v" ] && ok "provider key" "ANTHROPIC_API_KEY set (provider=anthropic)" \
+      || bad "provider key" "provider=anthropic but ANTHROPIC_API_KEY is empty" "edit artex/.env" ;;
+  openai|openai-responses)
+    v=$(grep -E '^OPENAI_API_KEY=.+' .env || true)
+    [ -n "$v" ] && ok "provider key" "OPENAI_API_KEY set (provider=$prov)" \
+      || bad "provider key" "provider=$prov but OPENAI_API_KEY is empty" "edit artex/.env" ;;
+  ollama) ok "provider key" "keyless (provider=ollama)" ;;
+  *) bad "provider key" "unknown ARTEX_LLM_PROVIDER='$prov'" "set anthropic|openai|openai-responses|ollama" ;;
+esac
+
+# --- 11c. secret file modes -------------------------------------------------
+kmode=$(stat -c '%a' keys 2>/dev/null || echo missing)
+[ "$kmode" = "700" ] && ok "keys/ mode" "700" || bad "keys/ mode" "$kmode" "chmod 700 artex/keys"
+for f in .lab-jwt .lab-admin-password; do
+  [ -e "$REPO/$f" ] || continue
+  m=$(stat -c '%a' "$REPO/$f")
+  [ "$m" = "600" ] && ok "$f mode" "600" || bad "$f mode" "$m" "chmod 600 $f"
+done
+
+# --- 11d. a restorable snapshot exists --------------------------------------
+newest=""
+for d in "$REPO"/backups/[0-9]*Z; do
+  [ -f "$d/postgres.dump" ] && [ -f "$d/SHA256SUMS" ] && newest=$(basename "$d")
+done
+[ -n "$newest" ] && ok "backup snapshot" "$newest (dump + checksums)" \
+  || bad "backup snapshot" "none complete" "./scripts/backup.sh"
 
 # --- 12. the two lab gates --------------------------------------------------
 if out=$(ARTEX_TAILNET="${ARTEX_TAILNET:-0}" "$REPO/scripts/verify.sh" 2>&1); then

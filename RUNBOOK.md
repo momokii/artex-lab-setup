@@ -48,7 +48,7 @@ with a finite goal, so every one reaches `done` instead of settling at a deadlin
 
 ```bash
 ARTEX_TAILNET=1 ./scripts/artex-suite.sh \
-  --target https://<host> --allow-host <host> --suite web-api --timeout 1200
+  --target https://<host> --allow-host <host> --suite web-api --timeout 2400
 ```
 
 Suites available: `web-api` (input-validation, injection, access-control,
@@ -94,17 +94,29 @@ A snapshot holds `postgres.dump`, `keys.tar.gz`, `data.tar.gz`, `env.backup`,
 `SHA256SUMS`. Restore procedure (destructive — get human approval first):
 
 ```bash
+set -a; . ./artex/.env; set +a                 # POSTGRES_USER / POSTGRES_DB for the commands below
+SNAP=backups/<snapshot>                        # e.g. backups/20261213-033551Z
+./scripts/backup.sh --verify-only              # prove the snapshot is intact before you use it
 ./scripts/down.sh
-# database
-docker compose -f artex/docker-compose.yml -f docker-compose.lab.yml -f docker-compose.tailnet.yml \
-  up -d postgres
-docker compose ... exec -T postgres sh -c \
-  'cat > /tmp/r.dump && pg_restore -U artex -d artex --clean --if-exists --no-owner /tmp/r.dump'
-# keys and data
-docker compose ... exec -T artex sh -c 'tar -C /app -xzf -' < backups/<snap>/keys.tar.gz
-docker compose ... exec -T artex sh -c 'tar -C /app -xzf -' < backups/<snap>/data.tar.gz
-./scripts/up.sh && ./scripts/readiness.sh
+
+# 1. database: start only postgres, restore into it
+docker compose -f artex/docker-compose.yml -f docker-compose.lab.yml -p artex up -d postgres
+docker compose -f artex/docker-compose.yml -f docker-compose.lab.yml -p artex exec -T postgres \
+  sh -c 'cat > /tmp/r.dump && pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner /tmp/r.dump' \
+  < "$SNAP/postgres.dump"
+
+# 2. keys and data: extract as the container's own user, then start the stack
+docker run --rm -i -v "$PWD/artex/keys:/dest" -v "$PWD/$SNAP:/src:ro" debian:bookworm-slim \
+  sh -c 'tar -C / -xzf /src/keys.tar.gz --strip-components=1 -C /dest'
+docker run --rm -i -v "$PWD/artex/data:/dest" -v "$PWD/$SNAP:/src:ro" debian:bookworm-slim \
+  sh -c 'tar -C / -xzf /src/data.tar.gz --strip-components=1 -C /dest'
+
+./scripts/up.sh
+ARTEX_TAILNET=1 ./scripts/verify.sh && ARTEX_TAILNET=1 ./scripts/readiness.sh
 ```
+
+On the Tailnet profile add `-f docker-compose.tailnet.yml` to every compose call,
+or export `ARTEX_TAILNET_IP` first: the overlay refuses to resolve without it.
 
 `env.backup` matters: restore the database without the matching `.env` and the
 encrypted secrets cannot be opened.

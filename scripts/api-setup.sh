@@ -87,16 +87,31 @@ curl_auth_conf "$WORK/auth.conf" "$JWT"
 # Provider, model and endpoint come from .env: api-setup must not decide which
 # model the operator picked (hardcoding them broke HANDOFF step 3).
 PROVIDER=$(env_value ARTEX_LLM_PROVIDER || true); PROVIDER=${PROVIDER:-openai}
-MODEL=$(env_value ARTEX_LLM_MODEL || true); MODEL=${MODEL:-deepseek-v4.1-flash}
+MODEL=$(env_value ARTEX_LLM_MODEL || true)
+if [ -z "$MODEL" ]; then
+  case "$FORMAT" in
+    anthropic) MODEL="claude-opus-4-8" ;;
+    *) MODEL="deepseek-v4.1-flash" ;;
+  esac
+fi
 BASE_URL=$(env_value ARTEX_LLM_BASE_URL || true)
 SESSION_HDR=""
 case "$BASE_URL" in
   *opencode.ai*) SESSION_HDR="x-opencode-session" ;;
 esac
 case "$PROVIDER" in
+  anthropic) FORMAT="anthropic" ;;
   openai|openai-responses|ollama) FORMAT="$PROVIDER" ;;
-  *) die "FAIL: ARTEX_LLM_PROVIDER='$PROVIDER' is not openai|openai-responses|ollama (set it in .env)" ;;
+  *) die "FAIL: ARTEX_LLM_PROVIDER='$PROVIDER' is not anthropic|openai|openai-responses|ollama (set it in .env)" ;;
 esac
+# Base URL default per format (README: Anthropic has no /v1, OpenAI ends with /v1).
+if [ -z "$BASE_URL" ]; then
+  case "$FORMAT" in
+    anthropic) BASE_URL="https://api.anthropic.com" ;;
+    openai) BASE_URL="https://api.openai.com/v1" ;;
+    openai-responses) BASE_URL="https://api.openai.com/v1" ;;
+  esac
+fi
 echo "llm profile: provider=$FORMAT model=$MODEL base=${BASE_URL:-<provider default>} session_header=${SESSION_HDR:-none}"
 
 # Re-running this script must not 500 on the unique profile name: look the
@@ -111,8 +126,16 @@ PID=${PID:-}
 RATE_PER_SECOND=$(env_value ARTEX_LLM_RATE_PER_SECOND || true); RATE_PER_SECOND=${RATE_PER_SECOND:-3}
 RATE_PER_MINUTE=$(env_value ARTEX_LLM_RATE_PER_MINUTE || true); RATE_PER_MINUTE=${RATE_PER_MINUTE:-120}
 
-KEY=$(env_value OPENAI_API_KEY || true)
-[ -n "$KEY" ] || die "FAIL: OPENAI_API_KEY is empty in artex/.env"
+case "$FORMAT" in
+  anthropic)
+    KEY=$(env_value ANTHROPIC_API_KEY || true)
+    [ -n "$KEY" ] || die "FAIL: ANTHROPIC_API_KEY is empty in artex/.env (provider=anthropic)" ;;
+  ollama)
+    KEY="" ;;   # keyless local server
+  *)
+    KEY=$(env_value OPENAI_API_KEY || true)
+    [ -n "$KEY" ] || die "FAIL: OPENAI_API_KEY is empty in artex/.env (provider=$FORMAT)" ;;
+esac
 PID="$PID" KEY="$KEY" FORMAT="$FORMAT" MODEL="$MODEL" BASE_URL="$BASE_URL" SESSION_HDR="$SESSION_HDR" \
 PROFILES_JSON="$WORK/profiles.json" RATE_PER_SECOND="$RATE_PER_SECOND" RATE_PER_MINUTE="$RATE_PER_MINUTE" \
 python3 - "$WORK/profile.json" <<'PY'

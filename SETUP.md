@@ -135,6 +135,22 @@ If the backup timer is inactive:
 ./scripts/install-backup-timer.sh
 ```
 
+## 6b. Backup timer and first snapshot
+
+Both gates check these: `seed-config.sh` fails when the timer is inactive, and
+`readiness.sh` fails when no complete snapshot exists.
+
+```bash
+./scripts/install-backup-timer.sh      # daily 03:30, --keep 3 --prune (needs user lingering)
+./scripts/backup.sh                    # first snapshot; it verifies itself
+./scripts/backup.sh --verify-only      # optional: re-verify every snapshot
+```
+
+Expected tail: `Backup ok: .../backups/<stamp>` and `ok <stamp> (checksums + archives + pg_restore -l)`.
+
+If `systemctl --user` reports no session bus, run the commands from a normal login
+shell and enable lingering for the user (`loginctl enable-linger "$USER"`).
+
 ## 7. Verify — all four must pass before you use it
 
 ```bash
@@ -192,6 +208,9 @@ ARTEX_TAILNET=1 ./scripts/artex-run.sh --target http://juice-shop:3000 \
 | Scale | `workers=3`, `agents.run_seconds=1200`, profile 3 req/s / 120 per min |
 | Model | provider/model/base URL as configured; `session_header_key=x-opencode-session` for OpenCode |
 | Skills | `api-recon` + `api-security` on `worker` and `pentest` |
-| Operations | backup timer active, `--keep 3 --prune`, newest snapshot verified |
+| Operations | backup timer active, `--keep 3 --prune`, newest snapshot complete |
+| Secrets | `.env` 600, `keys/` 700, `.lab-jwt` and `.lab-admin-password` 600 when present |
+| Provider | the key matching `ARTEX_LLM_PROVIDER` is present (anthropic / openai / keyless ollama) |
 
-`verify/doctor.sh` checks every row above against the live deployment.
+`verify/doctor.sh` checks every row above — 47 checks in total — and exits non-zero
+on any mismatch with the command that fixes it.

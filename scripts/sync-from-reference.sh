@@ -14,7 +14,7 @@ APPLY=0
 [ -d "$REF/artex" ] || { echo "FAIL: $REF does not look like the reference lab" >&2; exit 1; }
 cd "$REF"; git rev-parse HEAD >/dev/null 2>&1 || { echo "FAIL: reference is not a git repo" >&2; exit 1; }
 
-files=$(git ls-files 'scripts/*' 'docker-compose.lab.yml' 'docker-compose.tailnet.yml')
+files=$(git ls-files 'scripts/*' 'verify/*' 'docker-compose.lab.yml' 'docker-compose.tailnet.yml')
 if [ "$APPLY" != "1" ]; then
   echo "Would copy $(printf '%s\n' "$files" | wc -l) file(s) from $REF:"
   printf '  %s\n' $files

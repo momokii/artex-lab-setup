@@ -22,7 +22,7 @@ Status       : BaaRai is a COMMUNITY CONTINUATION, not the official project
 | Cost control | task budget 30M tokens, per-intent budget 250k/16 turns, provider rate limit 3 req/s |
 | Truth | every finding needs a captured request/response; egress audit proves scope per task |
 | Verifiability | `verify.sh` (invariants), `readiness.sh` (runtime config), `selftest.sh` (gate can fail), `verify/doctor.sh` (parity with the reference) |
-| Durability | daily encrypted-at-rest backup, optional Obsidian export, disk reclamation that refuses to delete anything not already archived |
+| Durability | daily verified backup (checksums + `pg_restore -l`, not encrypted), optional Obsidian export, disk reclamation that refuses to delete anything not already archived |
 
 ## Quickstart (5 minutes, one secret to fill)
 
@@ -34,6 +34,8 @@ $EDITOR artex/.env                     # set OPENAI_API_KEY (or ANTHROPIC_API_KE
 ./scripts/up.sh                        # build + start (first build is slow: then Go, Node, Chromium)
 ./scripts/api-setup.sh                 # admin password + LLM profile (+ rate limit)
 ./scripts/seed-config.sh               # agents, workers, pool, rate limit, skill bindings
+./scripts/install-backup-timer.sh      # daily backup timer (readiness checks it)
+./scripts/backup.sh                    # first snapshot (readiness checks it)
 ./scripts/verify.sh && ./scripts/readiness.sh
 ./verify/doctor.sh                     # parity with the reference deployment
 ```
@@ -44,6 +46,7 @@ With the opt-in Tailnet UI instead of loopback:
 # artex/.env: ARTEX_TAILNET_IP=<your tailscale0 address>  ARTEX_TAILNET_PORT=8790
 ARTEX_TAILNET=1 ./scripts/up.sh
 ARTEX_TAILNET=1 ./scripts/api-setup.sh && ARTEX_TAILNET=1 ./scripts/seed-config.sh
+./scripts/install-backup-timer.sh && ./scripts/backup.sh
 ARTEX_TAILNET=1 ./scripts/verify.sh
 ```
 
