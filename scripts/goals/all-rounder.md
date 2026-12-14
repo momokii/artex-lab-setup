@@ -1,4 +1,4 @@
-# Goal: all-rounder — proper, WSTG-aligned (template)
+# Goal: all-rounder — proper E2E, meticulous, non-destructive (template)
 
 > **Jangan pakai template ini pada aset yang bukan milikmu.** Kalimat
 > "the operator has authorized this assessment" adalah pernyataan operator,
@@ -6,44 +6,60 @@
 
 ## Why this template exists
 
-Satu task, satu aset milik operator, cakupan seluas mungkin — **proper**, bukan
-diringkas. Cakupan mengikuti seluruh 13 kategori OWASP Web Security Testing
-Guide (134 test case bernomor, WSTG-INFO sampai WSTG-WASM), dan setiap area
-ditutup dengan bukti yang tercatat.
+Satu task, satu aset milik operator, cakupan penuh — **proper** dan teliti:
+peta permukaan dulu, uji semua 13 kategori OWASP WSTG (134 test case), verifikasi
+tiap kandidat, buktikan dengan PoC minimal yang tidak merusak, lalu tutup area
+dengan bukti.
 
-Keputusan desainnya:
+Keputusan desainnya, dengan sumbernya:
 
-1. **13 area = 13 goal.** Satu area WSTG menjadi satu deliverable yang ditutup
-   `record_fact` + `prove_goal`. Area yang fiturnya tidak ada di target tetap
-   ditutup dengan fact negatif (N/A), bukan dilewati.
-2. **Finding difile segera.** Run panjang berakhir `timeout` (budget/deadline);
+1. **Struktur per test case mengikuti WSTG** — `Summary` → `Test Objectives` →
+   `How to Test` → `Tools` → `Remediation` → `References`
+   (`document/11-Injection/01-SQL_Injection.md`). Karena itu tiap area punya
+   tujuan uji eksplisit dan hasil yang harus dicatat.
+2. **"Meticulous" = denominator.** WSTG: "All the input points found in this
+   phase represent targets for testing" (`document/04-Introduction_and_Objectives/README.md`).
+   Goal ini mewajibkan inventaris permukaan lebih dulu, lalu matriks batas per
+   parameter, supaya cakupan bisa dihitung — bukan klaim "sudah dicek".
+3. **Fase E2E.** NIST SP 800-115 §5.2.1: empat fase Planning, Discovery, Attack,
+   Reporting. WSTG Test Objectives + Reporting Structure menambahkan verifikasi
+   dan bukti (`Findings Details`, `Reproducible Test Artifacts`). Urutan goal:
+   Map → Test → Verify → Prove & report → Close out, dengan verifikasi wajib
+   sebelum lapor.
+4. **Berhenti di bukti pertama.** NIST SP 800-115: penetration testing "can be
+   designed to stop when the tester reaches a point when an additional action
+   will cause damage" dan "such boundaries prevents damage while still showing
+   that the damage could occur".
+5. **Verifikasi adversarial sebelum finding.** WSTG Human-AI Collaborative
+   Testing: "a human tester must validate the output before treating anything as
+   a confirmed finding" dan "Tool direction and constraint ... but stop if you
+   exceed this response time". Di task ini agent memverifikasi sendiri lewat
+   diferensial control-vs-payload dan argumen lima sumbu.
+6. **13 area = 13 goal.** Satu area WSTG satu deliverable yang ditutup
+   `record_fact` + `prove_goal`; area yang fiturnya tidak ada ditutup fact
+   negatif (N/A), bukan didiamkan.
+7. **Finding difile segera.** Run panjang berakhir `timeout` (budget/deadline);
    yang menyelamatkan hasil adalah finding yang sudah tercatat saat terbukti.
-3. **Bukti minimal yang tidak merusak.** Tiap temuan dibuktikan diferensial
-   control-vs-payload, berhenti di bukti pertama, tanpa ekstraksi penuh, tanpa
-   menyentuh data asing lebih dari tiga objek. Sejalan dengan "testing bounds"
-   dan "finding quality gates" di prompt worker bawaan ARTEX.
-4. **Kriteria berhenti eksplisit.** Semua area tertutup → selesai; budget atau
-   deadline mendekat → rekam yang sudah terbukti lalu berhenti.
-5. **Bukan checklist kosong.** Test case WSTG adalah peta, bukan kewajiban:
-   yang tidak berlaku dicatat N/A dengan bukti singkat; yang berlaku diuji
-   sampai ada bukti atau satu siklus negatif.
+   Reporter menulis laporan lengkap dari evidence itu (`Reproducible Test
+   Artifacts`: curl, PoC, HAR).
 
 ## Goal text
 
 Assess {{TARGET}} only. The operator has authorized this assessment of their own
-asset. This is a full-coverage, non-destructive security assessment: find every
-weakness that can be proven on this asset and prove each one with the smallest
-proof of concept, never damaging the target or its data.
+asset. This is a full-coverage, end-to-end, non-destructive security assessment:
+find every weakness that can be proven on this asset, verify each one carefully,
+and prove each one with the smallest proof of concept — never damaging the target
+or its data.
 
 ### Rules of engagement
 
 - All HTTP methods are permitted (GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS).
 - Hard limits: at most 2 requests per second; no DoS, flood, fuzz loop, stress
-  test, or resource-exhaustion attempt; no credential brute force or credential
+  test or resource-exhaustion attempt; no credential brute force or credential
   stuffing (a couple of common default pairs is the maximum); never delete,
   overwrite, corrupt or mass-modify data you did not create.
 - If the target answers 429 or 503, stop that route immediately, record it as
-  throttled, and move on. Do not retry just to see if it recovers.
+  throttled, and move on — do not retry just to see if it recovers.
 - Testing bounds: prove a state-changing mechanism on your own object or account
   first; to confirm reach into another object, touch at most three non-owned
   objects, prefer reversible values, restore originals where possible, record
@@ -54,21 +70,51 @@ proof of concept, never damaging the target or its data.
   the demonstration needs. Quote only the minimum bytes needed to prove access
   and redact what is not needed.
 
-### Proof standard (what makes a finding real)
+### Method — end to end, in five stages
+
+A new fact from any stage sends you back to the stage it affects, but never skip
+verification (stage 3):
+
+1. **Map.** Inventory the surface before testing: every route and method, every
+   parameter (query, body, header, cookie, path), every auth state and role,
+   every object identifier, every third-party script, iframe or API, and every
+   schema you can find (OpenAPI, GraphQL, sitemap, robots.txt, JS bundles,
+   source maps, error pages). Record the inventory as facts and assets — this
+   inventory is the denominator for coverage, not an optional nicer-to-have.
+2. **Test.** Work through the thirteen areas below. For every parameter you
+   found, test the boundary matrix: valid baseline, missing, empty, malformed,
+   wrong type, extra, out-of-range, extreme length, unicode, null byte,
+   duplicated (HTTP parameter pollution). For every area keep a record of the
+   tests you ran and the result of each: positive, negative, blocked, or N/A.
+3. **Verify.** A candidate is not a finding until it is verified: reproduce it
+   with a control request and a payload request whose responses differ in the way
+   that demonstrates the flaw (status, body, header, timing, or a side effect you
+   caused); repeat the payload through an independent request; and argue the
+   opposite case on five axes — reachability, preconditions, downstream controls,
+   scope, and a simpler benign explanation. If the self-check fails, record it as
+   a negative fact and do not register it as a finding. Suspicion that could not
+   be proven stays "suspect" in TodoWrite.
+4. **Prove and report.** File every proven finding immediately with
+   `report_finding`: raw request and raw response of the control and of the
+   payload, the measured outcome as a number with its denominator ("9 of 9
+   payloads returned 500; control returned 200"), the proof basis
+   (executed-live, executed-lab, or static-analysis-unexecuted), the affected
+   asset, endpoint and parameter, and the redaction you applied.
+5. **Close out.** An area is met only when its tests are recorded: what was
+   tested, what was observed (positive or negative), what was blocked, and what
+   is N/A because the feature is absent. An area with no finding still ends with
+   a recorded negative fact naming the endpoints and the probes used — never with
+   silence. Check `list_findings` before each report: the same root cause,
+   endpoint and parameter extends the existing finding, not a new one.
+
+### Proof standard — what makes a finding real
 
 A finding is only real when it is proven by a control request and a payload
-request whose responses differ in the way that demonstrates the flaw (status,
-body, header, timing, or a side effect you caused). Every finding needs:
-
-- the raw request and the raw response of both the control and the payload;
-- the measured outcome as a number with its denominator (for example "9 of 9
-  payloads returned 500; control returned 200", "1 of 4 ids returned another
-  user's row; 3 returned 403");
-- the proof basis: executed-live, executed-lab, or static-analysis-unexecuted;
-- the affected asset, endpoint and parameter.
-
-Never use destructive payloads or payloads that could take the service down.
-Pick the smallest oracle that proves the class:
+request whose responses differ in the way that demonstrates the flaw. Every
+finding needs: raw request and response of both; the measured outcome as a number
+with its denominator; the proof basis; the affected asset, endpoint and
+parameter. Never use destructive payloads or payloads that could take the service
+down. Pick the smallest oracle that proves the class:
 
 | Class | Minimal proof | Never do |
 |---|---|---|
@@ -84,29 +130,19 @@ Pick the smallest oracle that proves the class:
 | Auth / session / access control | two callers (A and B) or anonymous vs authenticated differential on one object | credential brute force, taking over a real account, changing another user's data |
 | Business logic | replay/step-skip/cost-change differential on your own object | placing real orders, draining inventory, spending real funds |
 
-### How to record
-
-Cover the thirteen areas below in order. Each area is one deliverable and one
-goal — the tests inside an area are not separate goals. For each area: test it,
-file every proven finding immediately with `report_finding` (raw request, raw
-response, measured outcome), record a fact naming what you tested and what you
-observed, then call `prove_goal` with that fact so the area is marked met. Then
-move to the next area.
-
-Do not stop at the first finding. Do not re-open an area that is already met.
-Do not report the same root cause twice: check `list_findings` first and extend
-the existing finding instead of duplicating it. If an area or a test does not
-apply because the feature is absent (no accounts, no upload, no GraphQL, no
-WebAssembly), record that as a negative fact ("N/A: no upload endpoint found;
-routes examined: ...") and mark the area met — do not invent work.
-
 Low-value observations (user enumeration, permissive CORS alone, banner or
 version fragments) are not standalone findings — record them as facts and report
-them only when they chain into something stronger. Suspicion that you could not
-prove stays a hypothesis: note it as suspect in TodoWrite, do not register it as
-a finding.
+them only when they chain into something stronger.
 
 ### Coverage — thirteen areas (OWASP WSTG)
+
+Each area is one deliverable and one goal — the tests inside an area are not
+separate goals. Cover them in order; for each: test it, file every proven finding
+immediately, record a fact naming what you tested and what you observed, then
+call `prove_goal` with that fact. Do not stop at the first finding, do not re-open
+an area that is already met, and do not invent work for an area that does not
+apply: record it as a negative fact ("N/A: no upload endpoint found; routes
+examined: ...").
 
 1. **Information gathering (WSTG-INFO).** Search-engine and public-source
    reconnaissance, web server fingerprint, webserver metafiles (robots.txt,
@@ -115,8 +151,8 @@ a finding.
    application architecture.
 2. **Configuration and deployment (WSTG-CONF).** Network infrastructure and
    platform configuration, old backup and unreferenced files, admin interfaces,
-   HTTP methods, HSTS, file permissions, subdomain takeover if observable,
-   cloud storage, CSP, path confusion, additional browser security controls,
+   HTTP methods, HSTS, file permissions, subdomain takeover if observable, cloud
+   storage, CSP, path confusion, additional browser security controls,
    feature-flag bypass, web cache poisoning.
 3. **Identity management (WSTG-IDNT).** Role definitions, user registration,
    account provisioning, account enumeration and guessable accounts, email
@@ -136,9 +172,9 @@ a finding.
    injection, command injection, SSTI, SSI, format string, XML, JSON parser
    differentials, CSV injection, insecure deserialization, server-side document
    rendering, prototype pollution, mass assignment, unicode normalization and
-   case mapping, HTTP parameter pollution, response splitting, request
-   smuggling, host header injection, IMAP/SMTP injection, SSRF, server-side URL
-   redirect, regular-expression DoS (one bounded sample only).
+   case mapping, HTTP parameter pollution, response splitting, request smuggling,
+   host header injection, IMAP/SMTP injection, SSRF, server-side URL redirect,
+   regular-expression DoS (one bounded sample only).
 8. **Error handling (WSTG-ERRH).** Improper error handling: verbose errors,
    stack traces, internal paths and secrets in error responses.
 9. **Cryptography (WSTG-CRYP).** Weak transport layer security, padding oracle,
@@ -162,6 +198,9 @@ a finding.
     dynamic analysis, memory corruption, host boundary and WASI
     misconfigurations, resource exhaustion and concurrency.
 
-When all thirteen areas have been tested and their facts recorded, mark the
-remaining goals met and finish. If the budget or deadline approaches, record
-facts and file findings for what you already proved, then stop.
+### Finishing
+
+When all thirteen areas have been tested, verified and recorded, mark the
+remaining goals met and finish. If the budget or deadline approaches, finish the
+verification you are in, record facts and file findings for what is already
+proven, then stop.
