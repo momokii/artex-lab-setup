@@ -55,6 +55,26 @@ Suites available: `web-api` (input-validation, injection, access-control,
 disclosure) and `next-app` (input-validation, auth-session, injection, disclosure).
 The script prints a summary table with status and findings per class.
 
+## When to stop running the same target
+
+Measured on this lab: after about three all-rounder runs a target is saturated —
+later runs re-find the same families. Stop when **a run adds no new finding
+class** compared with the previous run on that target.
+
+| Run on boxbox | List cost | New finding families |
+|---|---|---|
+| task 31 (all-rounder) | $0.54 | 4 |
+| task 32 (all-rounder) | $0.51 | 2 |
+| task 33 (all-rounder) | $1.03 | **0** |
+| task 34 (all-rounder) | $1.12 | **0** |
+| task 37 (per-class injection, 40 min) | $0.45 | **0** |
+
+So the yield is not proportional to spend after the first two runs. One
+all-rounder per target per application version is the useful unit; then per-class
+runs only for classes not yet covered, and stop at the first zero-new-families
+result. A static site with no accounts yields nothing regardless of the goal —
+`kelanach.xyz` cost $0.69 for zero findings, which is why `quick-site.md` exists.
+
 ## Cost control
 
 ```bash
