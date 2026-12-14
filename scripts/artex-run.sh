@@ -4,23 +4,20 @@
 # the panel only has a server binary (cmd/artex has no subcommands), so every
 # operation here is the same HTTP API the web UI uses.
 #
-# SCOPE GUARD (the reason this script is not a thin curl wrapper): approving a
-# scope is what gives the sandbox proxy egress. A script that approves whatever
-# `--target` it is handed turns "operator-approved" into "whatever the caller
-# typed", which is how a lab scan becomes a scan of the host or the tailnet.
-# So:
-#   * only hosts in ARTEX_LAB_ALLOWED_HOSTS (default: juice-shop) are approved;
-#   * any other host needs an explicit --allow-host on the command line;
-#   * Tailscale/CGNAT, loopback, link-local, multicast and IPv6 are refused in
-#     every normal run.
-#   * The single exception is `--allow-tailnet`, which only accepts THIS host's
-#     own tailscale0 address (never another tailnet peer) and is meant for an
-#     owner assessing their own service. It prints a banner and records the
-#     reason in the scope row, so the exemption is visible in the audit trail.
+# SCOPE: any host. There is no allowlist to edit — the host named by `--target`
+# is the approved scope for that task, public or private, including this host's
+# own tailnet address. Approving a scope is what gives the sandbox proxy egress,
+# so the one thing the runner still refuses outright is a cloud metadata or
+# link-local address (169.254.0.0/16, 100.100.100.200, 168.63.129.16,
+# fd00:ec2::254): those are never a target anyone owns and approving one is the
+# standard route from SSRF to stolen credentials.
+#
+# `--allow-host` and `--allow-tailnet` are still accepted so older invocations
+# keep working, but both are no-ops now.
 #
 # Usage:
-#   ./scripts/artex-run.sh --target http://juice-shop:3000 \
-#       [--goal TEXT] [--timeout 1800] [--out DIR] [--cidr IP/32] [--allow-host H]
+#   ./scripts/artex-run.sh --target https://any-host.example \
+#       [--goal TEXT] [--timeout 1800] [--out DIR] [--cidr IP/32]
 #
 # Exit codes: 0 report exported · 1 setup/API failure · 2 no findings (report
 # still exported).
@@ -34,7 +31,6 @@ CIDR_OVERRIDE=""
 GOAL="Find confirmed web vulnerabilities (OWASP Top 10) and back each finding with the captured request and response. Stay strictly on the given host; never touch any other host, IP or domain."
 TIMEOUT=1800
 OUT="$LAB/reports"
-ALLOWED="${ARTEX_LAB_ALLOWED_HOSTS:-juice-shop}"
 ALLOW_HOSTS=()
 TASK_NAME=""
 NO_REAP=0
@@ -135,28 +131,13 @@ HOST=$(python3 -c 'import sys,urllib.parse as u;print(u.urlparse(sys.argv[1]).ho
 [ -n "$HOST" ] || die "FAIL: cannot parse a host out of $TARGET"
 
 # --- scope guard -----------------------------------------------------------
-OWN_TAILNET_ADDR=""
-if [ "$ALLOW_TAILNET" -eq 1 ]; then
-  OWN_TAILNET_ADDR=$(ip -4 -o addr show tailscale0 2>/dev/null | awk '{print $4}' | cut -d/ -f1)
-  [ -n "$OWN_TAILNET_ADDR" ] || die "FAIL: --allow-tailnet needs a tailscale0 interface on this host"
-fi
-
-host_allowed=0
-for h in $ALLOWED "${ALLOW_HOSTS[@]}"; do
-  [ "$h" = "$HOST" ] && host_allowed=1
-done
-# Only the exact own-tailnet host is auto-approved. Anything else still has to
-# pass the allowlist, so the flag cannot be used as a blanket bypass.
-if [ -n "$OWN_TAILNET_ADDR" ] && [ "$HOST" = "$OWN_TAILNET_ADDR" ]; then
-  host_allowed=1
-fi
-if [ "$host_allowed" -ne 1 ]; then
-  die "FAIL: host '$HOST' is not in the lab allowlist (ARTEX_LAB_ALLOWED_HOSTS='$ALLOWED').
-Approve it explicitly if that is intended:  --allow-host $HOST
-HANDOFF rule: scope must not go outside the lab target."
-fi
+# No allowlist: `--target` is the approval. The two legacy flags below used to
+# be needed to get past one.
 if [ "${#ALLOW_HOSTS[@]}" -gt 0 ]; then
-  echo "WARN:     extra host(s) approved on the command line: ${ALLOW_HOSTS[*]}" >&2
+  echo "note:     --allow-host is no longer needed; the target host is the scope" >&2
+fi
+if [ "$ALLOW_TAILNET" -eq 1 ]; then
+  echo "note:     --allow-tailnet is no longer needed; private and tailnet targets are allowed" >&2
 fi
 
 # The sandbox proxy denies private destinations unless the exact address is in
@@ -181,22 +162,10 @@ its whole budget on rejected requests."
   CIDR_OVERRIDE="$IP/32"
 fi
 
-if reason=$(blocked_address_reason "$IP"); [ -n "$reason" ]; then
-  if [ "$ALLOW_TAILNET" -eq 1 ] && [ -n "$OWN_TAILNET_ADDR" ] && [ "$IP" = "$OWN_TAILNET_ADDR" ]; then
-    cat >&2 <<EOF
-WARN:     ===============================================================
-WARN:     --allow-tailnet: approving THIS host's own tailnet address ($IP).
-WARN:     egress to it will be ALLOWED. Only do this for a service you own.
-WARN:     Prefer a lab copy: a sandboxed worker is not a read-only client.
-WARN:     ===============================================================
-EOF
-  else
-    die "FAIL: refusing to approve $IP ($reason).
-The scope guard blocks Tailscale/CGNAT, loopback, link-local and IPv6 in every
-profile. The only exception is --allow-tailnet for this host's own tailscale0
-address ($IP != ${OWN_TAILNET_ADDR:-none}).
-Scan only the isolated lab network."
-  fi
+if reason=$(metadata_address_reason "$IP"); [ -n "$reason" ]; then
+  die "FAIL: refusing to approve $IP ($reason).
+Cloud metadata and link-local endpoints are never a target anyone owns;
+approving one is the standard route from SSRF to stolen credentials."
 fi
 
 echo "UI:       $UI"
@@ -254,13 +223,11 @@ echo "Task:     $TID"
 # egress proxy denies every call.
 for pair in "subdomain:$HOST" "cidr:$CIDR_OVERRIDE"; do
   kind=${pair%%:*}; value=${pair#*:}
-  KIND="$kind" VALUE="$value" ALLOW_TAILNET="$ALLOW_TAILNET" python3 - "$WORK/scope.json" <<'PY'
+  KIND="$kind" VALUE="$value" python3 - "$WORK/scope.json" <<'PY'
 import json, os, pathlib, sys
 pathlib.Path(sys.argv[1]).write_text(json.dumps({
     "kind": os.environ["KIND"], "value": os.environ["VALUE"],
-    "reason": ("headless run: operator-authorized exemption (--allow-tailnet), own service"
-               if os.environ.get("ALLOW_TAILNET") == "1" else
-               "headless run: host passed the allowlist and address guard"),
+    "reason": "headless run: operator named this target (--target)",
 }))
 PY
   api POST "/api/tasks/$TID/scope" "$WORK/scope.json"

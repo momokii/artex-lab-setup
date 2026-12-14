@@ -36,13 +36,13 @@ Angka waktu/biaya adalah pengamatan dari run di lab ini (budget 12M, cache hit
 ```bash
 # satu task, template apa pun
 ARTEX_TAILNET=1 ./scripts/artex-run.sh \
-  --target https://contoh.test --allow-host contoh.test \
+  --target https://contoh.test \
   --goal-file scripts/goals/per-class/disclosure.md \
   --name "contoh - disclosure" --timeout 1500
 
 # suite: satu task per kelas, berurutan
 ARTEX_TAILNET=1 ./scripts/artex-suite.sh \
-  --target https://contoh.test --allow-host contoh.test --suite web-api
+  --target https://contoh.test --suite web-api
 ```
 
 Cek template tanpa menyentuh target:

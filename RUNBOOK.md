@@ -24,9 +24,15 @@ ARTEX_TAILNET=1 ./scripts/api-setup.sh
 
 # 3. Run one assessment
 ARTEX_TAILNET=1 ./scripts/artex-run.sh \
-  --target https://<your-host> --allow-host <your-host> \
+  --target https://<your-host> \
   --goal-file scripts/goals/all-rounder.md \
   --name "<host> — all-rounder" --timeout 7200
+
+# Scope: any host, no list to edit. --target is the approval (public, private,
+# tailnet, loopback all work). Only cloud metadata/link-local addresses
+# (169.254/16, 100.100.100.200, 168.63.129.16, fd00:ec2::254) are refused.
+# Scan only assets you own: the runner will not stop you from naming someone
+# else's host.
 
 # 4. Prove the scope after the run
 ./scripts/audit-egress.sh --task <id>          # hosts, allow/deny, errors
@@ -48,7 +54,7 @@ with a finite goal, so every one reaches `done` instead of settling at a deadlin
 
 ```bash
 ARTEX_TAILNET=1 ./scripts/artex-suite.sh \
-  --target https://<host> --allow-host <host> --suite web-api --timeout 2400
+  --target https://<host> --suite web-api --timeout 2400
 ```
 
 Suites available: `web-api` (input-validation, injection, access-control,

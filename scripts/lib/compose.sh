@@ -161,6 +161,29 @@ resolve_private_ip() {
 # CGNAT (Tailscale) and loopback are refused unconditionally: approving them as
 # operator scope is exactly how a lab scan turns into a scan of the host or the
 # tailnet, and no flag is allowed to override that.
+# metadata_address_reason ADDRESS — print why an address is refused outright.
+# Link-local and cloud metadata endpoints are not targets anyone owns: 169.254/16
+# carries 169.254.169.254 (AWS/GCP/Azure), and the two extra hosts below are the
+# Alibaba and Azure equivalents. Multicast/reserved are refused for the same
+# reason. Everything else — public, LAN, tailnet, loopback — is left to the
+# operator, who named the target explicitly.
+metadata_address_reason() {
+  python3 - "$1" <<'PY'
+import ipaddress, sys
+try:
+    addr = ipaddress.ip_address(sys.argv[1])
+except ValueError:
+    print("not an IP address")
+    raise SystemExit(0)
+if addr.is_link_local:
+    print("link-local/metadata (169.254.0.0/16)")
+elif str(addr) in ("100.100.100.200", "168.63.129.16") or addr == ipaddress.ip_address("fd00:ec2::254"):
+    print("cloud metadata")
+elif addr.is_multicast or addr.is_reserved:
+    print("multicast/reserved")
+PY
+}
+
 blocked_address_reason() {
   python3 - "$1" <<'PY'
 import ipaddress, sys

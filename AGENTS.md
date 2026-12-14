@@ -51,7 +51,8 @@ it — do not adjust the expectation.
 - Binding the UI to `0.0.0.0`. Tailnet exposure is opt-in, address-specific, and
   documented in `CONFIGURATION.md`.
 - Pointing the tool at a host the operator does not own or is not authorised to
-  test. The default allowlist is the lab target only.
+  test. There is no host allowlist: `--target` is the approval, so ownership is
+  the operator's responsibility. Metadata/link-local is refused automatically.
 - `docker compose down -v`, `prune --apply` outside `egress-audit`, or deleting
   `data/keys` without explicit human approval.
 - Reporting a run as successful because it returned findings. Success is defined in
