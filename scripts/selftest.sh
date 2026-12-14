@@ -174,7 +174,15 @@ set_pool() { # set_pool <true|false>
 }
 
 echo "== baseline =="
-expect_gate green "konfigurasi saat ini"
+# A red baseline must stop the test before it mutates anything: flipping settings
+# on top of an unhealthy lab produced a confusing "4 failed" run whose real cause
+# was one leftover container.
+if ! run_gate; then
+  printf 'FAIL  baseline is already unhealthy; fix these first (no changes made):\n'
+  grep -E '^FAIL' "$WORK/gate" | sed 's/^/      /'
+  exit 1
+fi
+ok "konfigurasi saat ini → gate hijau"
 
 echo "== red-green: rate limit =="
 set_profile_rps 0
