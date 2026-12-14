@@ -20,7 +20,15 @@ for f in "$LAB/.lab-jwt" "$LAB/.lab-admin-password"; do
   test "$(stat -c '%a' "$f")" = "600" || fail "$(basename "$f") is not mode 600"
 done
 grep -q '^ARTEX_BIND_ADDR=127.0.0.1$' .env || fail "ARTEX_BIND_ADDR is not 127.0.0.1"
-grep -q '^ARTEX_SANDBOX=required$' .env || fail "ARTEX_SANDBOX is not required"
+# required = per-task sandbox + egress proxy; off = degraded, tools run in the
+# panel with unrestricted network. Both are explicit choices; anything else is a
+# mistake.
+SANDBOX_MODE=$(grep -E '^ARTEX_SANDBOX=' .env | tail -1 | cut -d= -f2)
+case "$SANDBOX_MODE" in
+  required) : ;;
+  off) printf 'note: ARTEX_SANDBOX=off — no per-task sandbox and no egress proxy\n' >&2 ;;
+  *) fail "ARTEX_SANDBOX is '${SANDBOX_MODE:-unset}'; want required or off" ;;
+esac
 
 # State directories the compose file bind-mounts. Missing ones are created by
 # Docker as root:root, which is why they are checked rather than assumed.

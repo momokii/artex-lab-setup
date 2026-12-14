@@ -10,7 +10,7 @@
   },
   "env": {
     "ARTEX_BIND_ADDR": "127.0.0.1",
-    "ARTEX_SANDBOX": "required",
+    "ARTEX_SANDBOX": "off",
     "ARTEX_NOISE_PROFILE": "quiet",
     "ARTEX_DNS_RESOLVERS": "off",
     "ARTEX_TASK_BUDGET_TOKENS": "30000000",

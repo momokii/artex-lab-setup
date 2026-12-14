@@ -126,23 +126,32 @@ fi
 
 # --- 5. sandbox + egress posture -------------------------------------------
 SANDBOX=$(container_env ARTEX_SANDBOX)
-[ "$SANDBOX" = "required" ] \
-  && pass "sandbox" "required (per-task worker + egress proxy)" \
-  || fail "sandbox" "ARTEX_SANDBOX='${SANDBOX:-unset}' in the container; must be required"
+case "$SANDBOX" in
+  required)
+    pass "sandbox" "required (per-task worker + egress proxy)" ;;
+  off)
+    warn "sandbox" "OFF — no per-task container and no egress proxy; tools run in the panel with unrestricted network (any target, no scope confinement)" ;;
+  *)
+    fail "sandbox" "ARTEX_SANDBOX='${SANDBOX:-unset}' in the container; want required or off" ;;
+esac
 
-if docker ps --format '{{.Names}}' | grep -qx 'artex-artex-runner-1'; then
-  health=$(docker inspect artex-artex-runner-1 --format '{{.State.Health.Status}}' 2>/dev/null || echo present)
-  [ "$health" = "healthy" ] \
-    && pass "runner" "healthy" \
-    || fail "runner" "status='$health'; per-task sandbox cannot start"
+if [ "$SANDBOX" = "required" ]; then
+  if docker ps --format '{{.Names}}' | grep -qx 'artex-artex-runner-1'; then
+    health=$(docker inspect artex-artex-runner-1 --format '{{.State.Health.Status}}' 2>/dev/null || echo present)
+    [ "$health" = "healthy" ] \
+      && pass "runner" "healthy" \
+      || fail "runner" "status='$health'; per-task sandbox cannot start"
+  else
+    fail "runner" "artex-runner not running; per-task sandbox cannot start"
+  fi
 else
-  fail "runner" "artex-runner not running; per-task sandbox cannot start"
+  warn "runner" "not used while ARTEX_SANDBOX=off"
 fi
 
 if docker ps --format '{{.Names}}' | grep -q egress-guard; then
   pass "egress-guard" "running (host-level allowlist)"
 else
-  warn "egress-guard" "OFF — per-task proxy still enforces task scope; enabling it edits the host firewall (see READINESS.md)"
+  warn "egress-guard" "OFF — and with sandbox off no per-task proxy either: egress is unrestricted (see READINESS.md)"
 fi
 
 # DNS enrichment resolves target names outside the recording proxy

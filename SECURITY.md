@@ -43,7 +43,7 @@ before using the repository.
 | Limit | Where |
 |---|---|
 | UI on loopback by default; Tailnet only via an address-specific opt-in overlay | `docker-compose.tailnet.yml`, `scripts/verify.sh` |
-| One ephemeral sandbox per task; worker traffic through a per-task egress proxy with a task allowlist | `docker-compose.yml` (pinned), `CONFIGURATION.md` |
+| Per-task sandbox and egress proxy when `ARTEX_SANDBOX=required`; **this lab currently runs `off`** (degraded: unrestricted egress, no task isolation) | `CONFIGURATION.md` |
 | Budget per task and per intent; provider rate limit | `CONFIGURATION.md` |
 | No production credentials, no Tailnet routes for the target | `AGENTS.md` |
 

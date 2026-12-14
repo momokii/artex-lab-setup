@@ -20,10 +20,19 @@ runtime layer must be seeded too. That is what `scripts/seed-config.sh` is for.
 | UI publish, tailnet profile | `<tailscale0 ip>:8790` | file + overlay | `ARTEX_TAILNET=1 ./scripts/verify.sh` |
 | Recording proxy | `127.0.0.1:8788` only | compose | `docker compose ... config \| grep -A3 8788` |
 | Lab target | no host port, `expose: 3000` | overlay | `./scripts/verify.sh` → `juice-shop-ports=none` |
-| `ARTEX_SANDBOX` | `required` | file | `docker exec artex-artex-1 printenv ARTEX_SANDBOX` |
+| `ARTEX_SANDBOX` | `off` (deliberate degraded mode) | file | `docker exec artex-artex-1 printenv ARTEX_SANDBOX` |
 | `ARTEX_NOISE_PROFILE` | `quiet` (2 req/s per host) | file | `... printenv ARTEX_NOISE_PROFILE` |
 | `ARTEX_DNS_RESOLVERS` | `off` (fail-closed) | file + overlay | `... printenv ARTEX_DNS_RESOLVERS`; log line `[enrich] DNS enrichment disabled` |
 | `egress-guard` | **off** (deliberate) | not deployed | `readiness.sh` → `WARN egress-guard` |
+
+`ARTEX_SANDBOX=off` is the explicit degraded mode: no per-task worker container
+and no per-task egress proxy, so agent tools run in the panel container with
+unrestricted network — any target, no scope confinement. `readiness.sh` reports
+it as a WARN (`sandbox`, `runner`, `egress-guard`). What it costs: no task
+isolation, no egress audit log, and a task typed in the UI can reach anything —
+ownership is the operator's responsibility. `required` restores the per-task
+sandbox and egress proxy (`ARTEX_SANDBOX=required` in `artex/.env`, then
+`./scripts/up.sh`).
 
 Why `DNS_RESOLVERS=off`: enrichment resolves target names outside the recording
 proxy (`enrich/enrich.go:258` calls it "ungated"), so a DNS query would leave the

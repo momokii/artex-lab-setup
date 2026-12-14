@@ -45,7 +45,7 @@ Expected output (values differ, shape does not):
 
 ```
 Created artex/.env from .env.example.
-env invariants: ARTEX_BIND_ADDR=127.0.0.1, ARTEX_SANDBOX=required, ARTEX_NOISE_PROFILE=quiet, ...
+env invariants: ARTEX_BIND_ADDR=127.0.0.1, ARTEX_SANDBOX=required|off, ARTEX_NOISE_PROFILE=quiet, ...
 env generated : POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (values not printed)
 ARTEX source pinned at v0.7.1 (6479ed70f339057118e32b93df238850eed658b7)
 Next: put OPENAI_API_KEY or ANTHROPIC_API_KEY in artex/.env, then ./scripts/up.sh
@@ -205,7 +205,7 @@ ARTEX_TAILNET=1 ./scripts/artex-run.sh --target http://juice-shop:3000 \
 | Source | `git -C artex rev-parse HEAD` = `6479ed70f339057118e32b93df238850eed658b7`, tag `v0.7.1`, tree clean |
 | Files | `.env` mode 600, `keys/` 700, `.lab-jwt` and `.lab-admin-password` 600 |
 | Ports | UI on loopback or the tailnet address; 8788 loopback only; target has no host port |
-| Runtime | `ARTEX_SANDBOX=required`, `ARTEX_NOISE_PROFILE=quiet`, `ARTEX_DNS_RESOLVERS=off` |
+| Runtime | `ARTEX_SANDBOX=off` (degraded, unrestricted egress) or `required` (per-task sandbox), `ARTEX_NOISE_PROFILE=quiet`, `ARTEX_DNS_RESOLVERS=off` |
 | Budget | task 30M, intent 250k, turns 16 |
 | Scale | `workers=3`, `agents.run_seconds=1200`, profile 3 req/s / 120 per min |
 | Model | provider/model/base URL as configured; `session_header_key=x-opencode-session` for OpenCode |
