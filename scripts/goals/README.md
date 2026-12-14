@@ -29,6 +29,9 @@ Angka waktu/biaya adalah pengamatan dari run di lab ini (budget 12M, cache hit
 - Maksimal 2 request/detik, tanpa DoS, tanpa brute force, tanpa menghapus record
   yang bukan milikmu.
 - Finding difile saat terbukti, dengan request dan response mentah.
+- Bukti minimal non-destruktif: diferensial control-vs-payload, berhenti di bukti
+  pertama (bukan ekstraksi penuh), maksimum tiga objek yang bukan milikmu,
+  rekam ID yang tersentuh, bersihkan record yang kamu buat sendiri.
 - Berhenti saat kelasnya selesai; jangan membuka area baru.
 
 ## Cara pakai
