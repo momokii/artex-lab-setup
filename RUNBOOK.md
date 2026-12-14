@@ -55,10 +55,39 @@ Suites available: `web-api` (input-validation, injection, access-control,
 disclosure) and `next-app` (input-validation, auth-session, injection, disclosure).
 The script prints a summary table with status and findings per class.
 
+## Cost control
+
+```bash
+./scripts/cost.sh               # per-task tokens, cache %, estimated list cost
+./scripts/cost.sh --total       # whole database
+```
+
+Measured on this lab (deepseek-v4.1-flash, $0.15/M in, $0.60/M out, $0.003/M cache-read):
+
+| Run | Calls | Input | Output | List cost | Findings |
+|---|---|---|---|---|---|
+| all-rounder, 2 h (task 34) | 711 | 27.7 M | 0.83 M | $1.12 | 7 |
+| all-rounder, static site (task 35) | 449 | 16.6 M | 0.56 M | $0.69 | **0** |
+| all-rounder, 2 h (task 36) | 671 | 24.0 M | 0.77 M | $0.97 | 1 |
+
+Three all-rounder runs cost about **$2.77 list** for 8 findings. OpenCode Go bills
+this model against a **$100/month allowance** at roughly 0.6× list, so they used
+about $1.66 of it. Cost is driven by *calls × ~37k input tokens* (75 tool schemas,
+~38 KB, plus the system prompt re-sent every call) — 87–88% of it is cache-read.
+
+Cheapest first:
+
+1. `scripts/goals/quick-site.md` for small or static sites — 4 areas instead of 10.
+2. `--timeout 2400` unless you want the full ten-area sweep.
+3. `scripts/goals/per-class/<class>.md` for one class at a time.
+4. A run that ends `timeout` is not wasted: it stops at the deadline with every
+   finding already filed. What wastes tokens is running areas that cannot apply.
+
 ## Choosing a goal
 
 | Goal file | Coverage | Shape | Use when |
 |---|---|---|---|
+| `quick-site.md` | 4 areas | ~30–50 min · ~$0.25 | small or static site without accounts |
 | `all-rounder.md` | 10 areas | ~1–2 h, one report, reaches `done` with the reference settings | full assessment of one host |
 | `comprehensive.md` | 7 areas | ~30–50 min | faster pass, broad but less protocol detail |
 | `fact-closured.md` | 4 areas | ~25–40 min | you specifically want `done` quickly |

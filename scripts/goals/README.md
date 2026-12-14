@@ -9,6 +9,7 @@ dengan sadar, bukan mengarang kalimat tiap sesi.
 | Template | Cakupan | Waktu/biaya kasar | Pakai kalau | Jangan pakai kalau |
 |---|---|---|---|---|
 | `comprehensive.md` | 7 area dalam satu task | 30–50 menit · ~$0.3–0.5 (budget 12M) | ingin satu laporan lengkap per target | target besar; budget akan habis sebelum area terakhir |
+| `quick-site.md` | **4 area** (surface/disclosure, input-validation, injection, protocol) | ~30–50 menit · **~$0.25** | situs kecil/statis tanpa akun | ada login, peran, atau data tersimpan (pakai all-rounder) |
 | `all-rounder.md` | **10 area**, satu task panjang | **~1 jam 55 menit · ~$1.0** (terukur task 33) | ingin satu laporan menyeluruh dan status `done` | target sangat besar; atau waktu <2 jam |
 | `fact-closured.md` | 4 area, goal ditutup **fact** | 25–40 menit · ~$0.3 | ingin `done` lebih cepat dengan cakupan lebih sempit | butuh cakupan penuh |
 | `per-class/input-validation.md` | 5xx dari input pengguna | 10–20 menit · ~$0.15 | target punya banyak endpoint berparameter | target hanya punya halaman statis |
