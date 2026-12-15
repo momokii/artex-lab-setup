@@ -46,10 +46,11 @@ Keputusan desainnya, dengan sumbernya:
 ## Goal text
 
 Assess {{TARGET}} only. The operator has authorized this assessment of their own
-asset. This is a full-coverage, end-to-end, non-destructive security assessment:
-find every weakness that can be proven on this asset, verify each one carefully,
-and prove each one with the smallest proof of concept — never damaging the target
-or its data.
+asset. **This is a penetration test**: the deliverable is the list of proven
+weaknesses found on the asset, not a clean bill of health. It is a full-coverage,
+end-to-end, non-destructive assessment: find every weakness that can be proven,
+verify each one carefully, and prove each one with the smallest proof of concept —
+never damaging the target or its data.
 
 ### Rules of engagement
 
@@ -104,8 +105,11 @@ verification (stage 3):
    tested, what was observed (positive or negative), what was blocked, and what
    is N/A because the feature is absent. An area with no finding still ends with
    a recorded negative fact naming the endpoints and the probes used — never with
-   silence. Check `list_findings` before each report: the same root cause,
-   endpoint and parameter extends the existing finding, not a new one.
+   silence. Never mark an area met on a fact that does not name the probes that
+   were actually executed and what each returned; if nothing was probed, the area
+   is not tested — go back and test it. Check `list_findings` before each report:
+   the same root cause, endpoint and parameter extends the existing finding, not
+   a new one.
 
 ### Proof standard — what makes a finding real
 
@@ -130,9 +134,13 @@ down. Pick the smallest oracle that proves the class:
 | Auth / session / access control | two callers (A and B) or anonymous vs authenticated differential on one object | credential brute force, taking over a real account, changing another user's data |
 | Business logic | replay/step-skip/cost-change differential on your own object | placing real orders, draining inventory, spending real funds |
 
-Low-value observations (user enumeration, permissive CORS alone, banner or
-version fragments) are not standalone findings — record them as facts and report
-them only when they chain into something stronger.
+Proven weaknesses are findings even when their impact is low: missing security
+headers on sensitive routes, version or stack disclosure, user enumeration,
+exposed sitemaps, a missing cookie attribute. Report them with severity low or
+informational and the same evidence standard — do not inflate them to medium, and
+do not throw them away. Facts-only is for observations you cannot prove: suspicion
+without a request/response differential, or notes with no security consequence.
+When a low-impact observation chains into something stronger, report the chain.
 
 ### Coverage — thirteen areas (OWASP WSTG)
 
@@ -201,6 +209,7 @@ examined: ...").
 ### Finishing
 
 When all thirteen areas have been tested, verified and recorded, mark the
-remaining goals met and finish. If the budget or deadline approaches, finish the
-verification you are in, record facts and file findings for what is already
+remaining goals met and finish. If the budget or deadline approaches, stop opening
+new surface and spend what remains proving the candidates already found — finish
+the verification you are in, record facts and file findings for what is already
 proven, then stop.
