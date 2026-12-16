@@ -58,7 +58,7 @@ still pinned to **`v0.7.1`** — the pin is a tag, never `main`. Bumping is a
 deliberate change: re-clone at the new tag, update `scripts/bootstrap.sh`,
 `scripts/verify.sh` and `verify/parity.json`, rebuild the four local images,
 re-run doctor/readiness/selftest, then update the docs. `v0.7.2` upstream is a
-large security-hardening release (sandbox/e gress and target-gate fixes); read
+large security-hardening release (sandbox/egress and target-gate fixes); read
 the upstream CHANGELOG before deciding to move.
 
 ## Two concrete trust notes
