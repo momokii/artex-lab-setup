@@ -50,6 +50,17 @@ and diff the SBOM component list against `go.mod` in the checkout.
 - `main` runs hundreds of commits ahead of `v0.7.1`. **Never track `main`**; the
   pin is the tag.
 
+## Upstream update check (2026-12-15)
+
+`git ls-remote --tags https://github.com/BaaRai/ARTEX.git` now lists
+**`v0.7.2`** (released 2026-12-14) next to `v0.7.1` (2026-12-01). This setup is
+still pinned to **`v0.7.1`** — the pin is a tag, never `main`. Bumping is a
+deliberate change: re-clone at the new tag, update `scripts/bootstrap.sh`,
+`scripts/verify.sh` and `verify/parity.json`, rebuild the four local images,
+re-run doctor/readiness/selftest, then update the docs. `v0.7.2` upstream is a
+large security-hardening release (sandbox/e gress and target-gate fixes); read
+the upstream CHANGELOG before deciding to move.
+
 ## Two concrete trust notes
 
 1. `go.mod` replaces the agent SDK: `Autumn-27/norma => BaaRai/Norma v0.4.13`.

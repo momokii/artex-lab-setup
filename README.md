@@ -80,7 +80,7 @@ ARTEX_TAILNET=1 ./scripts/artex-run.sh --target http://juice-shop:3000 \
 
 ```
 scripts/                 runtime scripts (bootstrap, up/down, run, verify, readiness, selftest, ...)
-scripts/goals/           goal templates: all-rounder (10 areas), comprehensive, per-class
+scripts/goals/           goal templates: all-rounder (13 WSTG areas), all-rounder-bugbounty, quick-site, comprehensive, fact-closured, per-class
 scripts/lib/             shared bash + python helpers
 scripts/artex-suite.sh   one task per class (finite goals) for a single target
 scripts/sync-from-reference.sh  copy scripts from the reference lab, diff first

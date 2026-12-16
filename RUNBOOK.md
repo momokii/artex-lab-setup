@@ -103,8 +103,8 @@ about $1.66 of it. Cost is driven by *calls × ~37k input tokens* (75 tool schem
 
 Cheapest first:
 
-1. `scripts/goals/quick-site.md` for small or static sites — 4 areas instead of 10.
-2. `--timeout 2400` unless you want the full ten-area sweep.
+1. `scripts/goals/quick-site.md` for small or static sites — 4 areas instead of 13.
+2. `--timeout 2400` unless you want the full thirteen-area sweep.
 3. `scripts/goals/per-class/<class>.md` for one class at a time.
 4. A run that ends `timeout` is not wasted: it stops at the deadline with every
    finding already filed. What wastes tokens is running areas that cannot apply.
@@ -114,7 +114,8 @@ Cheapest first:
 | Goal file | Coverage | Shape | Use when |
 |---|---|---|---|
 | `quick-site.md` | 4 areas | ~30–50 min · ~$0.25 | small or static site without accounts |
-| `all-rounder.md` | 10 areas | ~1–2 h, one report, reaches `done` with the reference settings | full assessment of one host |
+| `all-rounder-bugbounty.md` | 13 WSTG areas | ~1–2 h, one report; the benchmark winner for bug bounty (2 critical + 3 high in 8 findings, 0 low) | bug-bounty style report: severity over noise, proved PoCs |
+| `all-rounder.md` | 13 WSTG areas, 5-stage E2E | ~1–2 h, one report, reaches `done` with the reference settings | full assessment of one host |
 | `comprehensive.md` | 7 areas | ~30–50 min | faster pass, broad but less protocol detail |
 | `fact-closured.md` | 4 areas | ~25–40 min | you specifically want `done` quickly |
 | `per-class/*.md` | 1 class each | 10–35 min | targeted retest or incremental work |

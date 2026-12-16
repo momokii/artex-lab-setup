@@ -76,7 +76,18 @@ task timeout (3600) is why earlier runs never closed a single goal.
 | context / max tokens | `1000`K / `32768` | DB profile | same |
 | failover | pool enabled; **no-op with one profile** (`server/llmpool.go:312`) | settings | `readiness.sh` → `WARN llm failover` |
 
-Any OpenAI-compatible endpoint works. For Anthropic use `ARTEX_LLM_PROVIDER=anthropic`
+`ARTEX_LLM_MODEL=deepseek-v4.1-flash` is an **alias without a version suffix**: the
+provider maps it to its current snapshot, so the lab follows the provider's
+latest release without a config change. On 2026-12-15 the provider listed it as
+"DeepSeek V4.1 Flash 1214", canonical_id `deepseek/deepseek-v4.1-flash-1214`,
+released 2026-12-14. Check with:
+
+```bash
+docker exec artex-artex-1 sh -c 'curl -sS -H "Authorization: Bearer $OPENAI_API_KEY" "$ARTEX_LLM_BASE_URL/models"' | grep -o '"name":"[^"]*"'
+```
+
+The records in `llm_usage` store the alias (`deepseek-v4.1-flash`), not the
+snapshot name. Any OpenAI-compatible endpoint works. For Anthropic use `ARTEX_LLM_PROVIDER=anthropic`
 and no `/v1` in the base URL; for keyless Ollama add the server to
 `ARTEX_LLM_PRIVATE_ENDPOINTS`.
 
