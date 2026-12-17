@@ -206,7 +206,7 @@ ARTEX_TAILNET=1 ./scripts/artex-run.sh --target http://juice-shop:3000 \
 | Files | `.env` mode 600, `keys/` 700, `.lab-jwt` and `.lab-admin-password` 600 |
 | Ports | UI on loopback or the tailnet address; 8788 loopback only; target has no host port |
 | Runtime | `ARTEX_SANDBOX=off` (degraded, unrestricted egress) or `required` (per-task sandbox), `ARTEX_NOISE_PROFILE=quiet`, `ARTEX_DNS_RESOLVERS=off` |
-| Budget | task 30M, intent 250k, turns 16 |
+| Budget | task 30M, intent 400k, turns 24 |
 | Scale | `workers=3`, `agents.run_seconds=1200`, profile 3 req/s / 120 per min |
 | Model | provider/model/base URL as configured; `session_header_key=x-opencode-session` for OpenCode |
 | Skills | `api-recon` + `api-security` on `worker` and `pentest` |

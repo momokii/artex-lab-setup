@@ -24,7 +24,7 @@ Status       : BaaRai is a COMMUNITY CONTINUATION, not the official project
 | | |
 |---|---|
 | Isolation | UI on loopback by default (opt-in Tailnet overlay), target with no host port, one ephemeral sandbox per task |
-| Cost control | task budget 30M tokens, per-intent budget 250k/16 turns, provider rate limit 3 req/s; `scripts/cost.sh` shows what a run cost (~$1.1 for a 2 h all-rounder) |
+| Cost control | task budget 30M tokens, per-intent budget 400k/24 turns, provider rate limit 3 req/s; `scripts/cost.sh` shows what a run cost (~$1.1 for a 2 h all-rounder) |
 | Truth | findings are expected to carry the raw request/response they were proven with; the per-task egress audit proves scope |
 | Verifiability | `verify.sh` (invariants), `readiness.sh` (runtime config), `selftest.sh` (gate can fail), `verify/doctor.sh` (parity with the reference) |
 | Durability | daily verified backup (checksums + `pg_restore -l`, not encrypted), optional Obsidian export, disk reclamation that refuses to delete anything not already archived |
@@ -82,6 +82,7 @@ ARTEX_TAILNET=1 ./scripts/artex-run.sh --target http://juice-shop:3000 \
 scripts/                 runtime scripts (bootstrap, up/down, run, verify, readiness, selftest, ...)
 scripts/goals/           goal templates: all-rounder (13 WSTG areas), all-rounder-bugbounty, quick-site, comprehensive, fact-closured, per-class
 scripts/lib/             shared bash + python helpers
+scripts/wordlists/       common.txt (SecLists MIT) mounted read-only at /wordlists in the panel
 scripts/artex-suite.sh   one task per class (finite goals) for a single target
 scripts/sync-from-reference.sh  copy scripts from the reference lab, diff first
 docker-compose.lab.yml   lab overlay: target with no host port, healthcheck, log caps

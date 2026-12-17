@@ -43,18 +43,21 @@ box without passing the egress allowlist. Trade-off: less asset enrichment.
 | Setting | Reference | Layer | Check |
 |---|---|---|---|
 | `ARTEX_TASK_BUDGET_TOKENS` | `30000000` | file | `... printenv ARTEX_TASK_BUDGET_TOKENS` |
-| `ARTEX_INTENT_BUDGET_TOKENS` | `250000` | file | `... printenv` |
-| `ARTEX_INTENT_BUDGET_TURNS` | `16` | file | `... printenv` |
+| `ARTEX_INTENT_BUDGET_TOKENS` | `400000` | file | `... printenv` |
+| `ARTEX_INTENT_BUDGET_TURNS` | `24` | file | `... printenv` |
 | `workers` | `3` | settings API | `curl -K auth.conf $UI/api/settings \| jq .workers` |
 | `agents.run_seconds` | `1200` | DB / agents API | `psql -c "select key,run_seconds from agents"` |
 | `llm_pool_enabled` + `bind_fallback` | `true` + `true` | settings API | `readiness.sh` → `llm failover` |
 | Profile rate limit | `3`/s, `120`/min | DB / profiles API | `readiness.sh` → `llm limit` |
+| Content wordlist | `/wordlists/common.txt` (read-only, from `scripts/wordlists/`) | lab overlay | `docker exec artex-artex-1 ls /wordlists` |
 
 The rule behind these numbers:
 
 ```
 wrap-up reserve = max(5% of task budget, 20k) = 1.5M at 30M
-in-flight drain at settle ≤ workers × intent budget = 3 × 250k = 750k  <  1.5M
+in-flight drain at settle ≤ workers × intent budget = 3 × 400k = 1.2M  <  1.5M
+(raised 2026-12-16 from 250000/16 to 400000/24: intents exhausted during
+preparation before any probe — task 55)
 ```
 
 If the drain crosses the reserve, the settling run skips the final planner round —

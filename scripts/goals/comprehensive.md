@@ -40,7 +40,12 @@ defer reporting or fact recording to the end.
    send malformed, missing, extra, wrong-typed, out-of-range, unicode and
    null-byte values in query parameters and JSON bodies. A 5xx produced by
    user-controlled input is a finding even when the body is generic. Note the
-   endpoints that correctly return 4xx for the same class of mistake.
+   endpoints that correctly return 4xx for the same class of mistake. For any
+   documented range (e.g. `limit` 1..200), test both accepted ends too:
+   `min-1, min, min+1, max-1, max, max+1` — a rejected value proves only
+   validation; an accepted value that errors (5xx) is a finding. Before opening
+   a new area, check `list_findings` and re-test any previously reported endpoint
+   with the original differential. Path wordlist: `/wordlists/common.txt`.
 2. **Injection and server-side fetch.** SQL (error, boolean, UNION, and
    time-based only where it cannot affect availability), NoSQL, command,
    template (SSTI), header injection and JSON-body injection on every parameter

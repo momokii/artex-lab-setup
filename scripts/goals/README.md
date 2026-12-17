@@ -60,7 +60,7 @@ ARTEX_TAILNET=1 ./scripts/artex-run.sh --target https://contoh.test \
 
 ```
 workers              3
-ARTEX_INTENT_BUDGET_TOKENS   250000
+ARTEX_INTENT_BUDGET_TOKENS   400000
 agents.run_seconds   1200      (worker menyerah tiap 20 menit, planner dapat ronde)
 ARTEX_TASK_BUDGET_TOKENS     30000000
 timeout              7200      (2 jam)
@@ -69,10 +69,20 @@ timeout              7200      (2 jam)
 Hasil: status **done**, **10/10 goal met**, 6 temuan, 1345 request (semua ke host
 target), 24,1M token, ~$1.03.
 
-Kenapa angka itu: `reserve = 5% × 30M = 1,5M`; drain maksimum `3 × 250k = 750k`
+Kenapa angka itu: `reserve = 5% × 30M = 1,5M`; drain maksimum `3 × 400k = 1,2M`
 < reserve, jadi hard ceiling tidak terlewati dan ronde planner terakhir tetap
-jalan. Dengan `run_seconds=3600` (sama dengan timeout) worker tidak pernah
+jalan. (Intent budget dinaikkan 2026-12-16: 250k/16 → 400k/24 turn, karena di
+task 55 beberapa intent kehabisan budget saat persiapan sebelum satu pun probe.) Dengan `run_seconds=3600` (sama dengan timeout) worker tidak pernah
 menyerah, planner tidak pernah dapat ronde, dan goal selalu terbuka.
+
+## Aturan batas & regresi (ditambahkan 2026-12-16)
+
+Benchmark task 55 (kevelry) menunjukkan gap: agent menguji limit **ilegal**
+(−1, 0, 999999, abc → 400) tetapi tidak pernah menguji **nilai sah di tepi**
+(`limit=101..200` → 500, temuan lama task 26 masih ada). Semua template input
+sekarang meminta matriks batas `min−1, min, min+1, max−1, max, max+1` termasuk
+nilai sah terbesar, plus cek `list_findings` dan uji ulang sebelum membuka area
+baru. Wordlist umum: `/wordlists/common.txt` (mount read-only, SecLists MIT).
 
 ## Kenapa `done` bukan kriteria satu-satunya
 

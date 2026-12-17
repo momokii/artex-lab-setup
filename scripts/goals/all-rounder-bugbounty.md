@@ -89,6 +89,21 @@ Pick the smallest oracle that proves the class:
 | Auth / session / access control | two callers (A and B) or anonymous vs authenticated differential on one object | credential brute force, taking over a real account, changing another user's data |
 | Business logic | replay/step-skip/cost-change differential on your own object | placing real orders, draining inventory, spending real funds |
 
+### Boundaries, regression and wordlists
+
+- **Test the accepted range, not only illegal values.** For every parameter with
+  a documented or observed range (limit, offset, page size, id, length, enum),
+  read the stated range (for example "limit must be between 1 and 200") and probe
+  `min-1, min, min+1, max-1, max, max+1` — including the largest accepted value
+  (`limit=200`). A rejected value (4xx) proves only validation; an accepted value
+  that errors (5xx) is a finding. Do not conclude "strict validation" from
+  illegal inputs alone.
+- **Regression first.** Call `list_findings` before opening new surface; re-run
+  every previously reported endpoint and parameter of this task with the original
+  control-versus-payload differential, and record whether it still reproduces.
+- Path discovery: `/app/skills/api-recon/wordlists/api.txt` (curated API paths)
+  and `/wordlists/common.txt` (general web-content paths, read-only).
+
 ### How to record
 
 Cover the thirteen areas below in order. Each area is one deliverable and one

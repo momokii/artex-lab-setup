@@ -37,6 +37,10 @@ services:
     # (enrich/enrich.go:258 calls ResolveDomain "ungated").
     environment:
       ARTEX_DNS_RESOLVERS: ${ARTEX_DNS_RESOLVERS:-off}
+    # General web-content wordlist for ffuf/content discovery (SecLists, MIT).
+    # Read-only; the curated API list stays at /app/skills/api-recon/wordlists/api.txt.
+    volumes:
+      - ../scripts/wordlists:/wordlists:ro
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8787/api/auth/status"]
       interval: 15s

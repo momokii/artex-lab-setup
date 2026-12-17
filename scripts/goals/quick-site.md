@@ -34,7 +34,9 @@ area is marked met. Then move on. Do not stop early and do not re-open a met are
 2. **Input validation.** Malformed, missing, extra, wrong-typed, out-of-range,
    unicode and null-byte values on every parameter of every endpoint you found. A
    5xx produced by user-controlled input is a finding; note which endpoints return
-   a clean 4xx for the same mistake.
+   a clean 4xx for the same mistake. For any documented range (e.g. `limit`
+   1..200) test the accepted ends too: `min-1, min, min+1, max-1, max, max+1` —
+   an accepted value that errors is a finding.
 3. **Injection and server-side fetch.** SQL, NoSQL, command, template and header
    injection wherever a parameter reaches the server; SSRF and path traversal on
    any URL, path or file parameter. Prove with a control-versus-payload
