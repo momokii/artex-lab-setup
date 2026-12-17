@@ -113,18 +113,34 @@ verification (stage 3):
 
 ### Boundaries, regression and wordlists
 
-- **Test the accepted range, not only illegal values.** For every parameter with
-  a documented or observed range (limit, offset, page size, id, length, enum),
-  read the stated range (for example "limit must be between 1 and 200") and probe
-  `min-1, min, min+1, max-1, max, max+1` — including the largest accepted value
-  (`limit=200`). A rejected value (4xx) proves only validation; an accepted value
-  that errors (5xx) is a finding. Do not conclude "strict validation" from
-  illegal inputs alone.
+- **Accepted boundary first, then illegal controls.** When a parameter has a
+  documented or observed range (limit, offset, page size, id, length, enum),
+  grep the docs for the stated range and test the **accepted** ends first:
+  `max`, `max-1`, `mid`, `max+1`, then `min`, `min+1`, `min-1`. Illegal values
+  such as `-1`, `0`, `999999`, `abc` are rejection controls only: a 4xx on them
+  proves nothing about the accepted range. Example: a doc says "limit must be an
+  integer between 1 and 200" — probe `limit=200`, `199`, `101`, `100`; an HTTP
+  5xx on any accepted value is a finding. Do not call validation "strict" until
+  the accepted ends have been probed.
 - **Regression first.** Call `list_findings` before opening new surface; re-run
   every previously reported endpoint and parameter of this task with the original
   control-versus-payload differential, and record whether it still reproduces.
 - Path discovery: `/app/skills/api-recon/wordlists/api.txt` (curated API paths)
   and `/wordlists/common.txt` (general web-content paths, read-only).
+
+### Probe budget — live requests before reading
+
+- Each run has a limited token and turn budget (about 400k tokens / 24 turns). A
+  run that ends after preparation with zero live requests is wasted work. Make at
+  most 2 preparation steps (docs, route list) before your first live request,
+  then keep probing.
+- One batched probe script per step (many bounded requests, <=2 req/s) beats one
+  request per turn.
+- Never print a whole document into context: save HTML/JS/OpenAPI files (>20 KB)
+  to disk and `grep` only what you need (routes, methods, params, "must be",
+  "between", "max", "limit", "length", auth).
+- When half the budget is gone, stop opening new surface and finish the probes
+  for the area you are in.
 
 ### Proof standard — what makes a finding real
 

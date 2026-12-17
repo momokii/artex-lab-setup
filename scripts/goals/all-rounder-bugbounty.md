@@ -59,6 +59,20 @@ proof of concept, never damaging the target or its data.
   the demonstration needs. Quote only the minimum bytes needed to prove access
   and redact what is not needed.
 
+### Probe budget — live requests before reading
+
+- Each run has a limited token and turn budget (about 400k tokens / 24 turns). A
+  run that ends after preparation with zero live requests is wasted work. Make at
+  most 2 preparation steps (docs, route list) before your first live request,
+  then keep probing.
+- One batched probe script per step (many bounded requests, <=2 req/s) beats one
+  request per turn.
+- Never print a whole document into context: save HTML/JS/OpenAPI files (>20 KB)
+  to disk and `grep` only what you need (routes, methods, params, "must be",
+  "between", "max", "limit", "length", auth).
+- When half the budget is gone, stop opening new surface and finish the probes
+  for the area you are in.
+
 ### Proof standard (what makes a finding real)
 
 A finding is only real when it is proven by a control request and a payload
@@ -91,13 +105,15 @@ Pick the smallest oracle that proves the class:
 
 ### Boundaries, regression and wordlists
 
-- **Test the accepted range, not only illegal values.** For every parameter with
-  a documented or observed range (limit, offset, page size, id, length, enum),
-  read the stated range (for example "limit must be between 1 and 200") and probe
-  `min-1, min, min+1, max-1, max, max+1` — including the largest accepted value
-  (`limit=200`). A rejected value (4xx) proves only validation; an accepted value
-  that errors (5xx) is a finding. Do not conclude "strict validation" from
-  illegal inputs alone.
+- **Accepted boundary first, then illegal controls.** When a parameter has a
+  documented or observed range (limit, offset, page size, id, length, enum),
+  grep the docs for the stated range and test the **accepted** ends first:
+  `max`, `max-1`, `mid`, `max+1`, then `min`, `min+1`, `min-1`. Illegal values
+  such as `-1`, `0`, `999999`, `abc` are rejection controls only: a 4xx on them
+  proves nothing about the accepted range. Example: a doc says "limit must be an
+  integer between 1 and 200" — probe `limit=200`, `199`, `101`, `100`; an HTTP
+  5xx on any accepted value is a finding. Do not call validation "strict" until
+  the accepted ends have been probed.
 - **Regression first.** Call `list_findings` before opening new surface; re-run
   every previously reported endpoint and parameter of this task with the original
   control-versus-payload differential, and record whether it still reproduces.
@@ -111,7 +127,9 @@ goal — the tests inside an area are not separate goals. For each area: test it
 file every proven finding immediately with `report_finding` (raw request, raw
 response, measured outcome), record a fact naming what you tested and what you
 observed, then call `prove_goal` with that fact so the area is marked met. Then
-move to the next area.
+move to the next area. An area may be marked met only when at least one live
+probe per applicable sub-class is recorded — reading docs or JS is preparation,
+not a test.
 
 Do not stop at the first finding. Do not re-open an area that is already met.
 Do not report the same root cause twice: check `list_findings` first and extend
