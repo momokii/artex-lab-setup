@@ -50,6 +50,7 @@ box without passing the egress allowlist. Trade-off: less asset enrichment.
 | `llm_pool_enabled` + `bind_fallback` | `true` + `true` | settings API | `readiness.sh` → `llm failover` |
 | Profile rate limit | `3`/s, `120`/min | DB / profiles API | `readiness.sh` → `llm limit` |
 | Content wordlist | `/wordlists/common.txt` (read-only, from `scripts/wordlists/`) | lab overlay | `docker exec artex-artex-1 ls /wordlists` |
+| jwt_tool (optional) | `/app/data/tools/jwt_tool/jwt_tool.py` (`PYTHONPATH=…/pylibs`) | `./scripts/install-jwt-tool.sh` | `docker exec artex-artex-1 ls /app/data/tools/jwt_tool` |
 
 The rule behind these numbers:
 

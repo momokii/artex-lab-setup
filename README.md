@@ -83,6 +83,7 @@ scripts/                 runtime scripts (bootstrap, up/down, run, verify, readi
 scripts/goals/           goal templates: all-rounder (13 WSTG areas), all-rounder-bugbounty, quick-site, comprehensive, fact-closured, per-class
 scripts/lib/             shared bash + python helpers
 scripts/wordlists/       common.txt (SecLists MIT) mounted read-only at /wordlists in the panel
+scripts/install-jwt-tool.sh  optional: fetch jwt_tool (GPL-3.0) into the panel data volume
 scripts/artex-suite.sh   one task per class (finite goals) for a single target
 scripts/sync-from-reference.sh  copy scripts from the reference lab, diff first
 docker-compose.lab.yml   lab overlay: target with no host port, healthcheck, log caps
