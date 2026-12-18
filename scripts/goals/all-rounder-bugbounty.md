@@ -61,7 +61,7 @@ proof of concept, never damaging the target or its data.
 
 ### Probe budget — live requests before reading
 
-- Each run has a limited token and turn budget (about 400k tokens / 24 turns). A
+- Each run has a limited token and turn budget (about 450k tokens / 30 turns). A
   run that ends after preparation with zero live requests is wasted work. Make at
   most 2 preparation steps (docs, route list) before your first live request,
   then keep probing.
@@ -141,6 +141,31 @@ Pick the smallest oracle that proves the class:
   the feature is absent, and record them.
 - When the budget is running out, spend what remains on the open sub-classes of
   the area you are in.
+
+### Beyond the documentation — undocumented inputs, tools, self-check
+
+- Documentation is a starting point, not the surface (WSTG API Recon): find all
+  endpoints and all parameters, **documented or undocumented**. On every route
+  also try common names the docs may omit: `limit`, `offset`, `cursor`, `page`,
+  `pageSize`, `sort`, `order`, `q`, `query`, `filter`, `fields`, `include`,
+  `expand`, `format`, `id`, `debug`, `token`, `callback`, `redirect_uri`, `url`,
+  `path`, `file`, `name`. Any accepted-but-undocumented parameter goes through
+  the accepted-boundary and variant probes; an accepted value that errors is a
+  finding.
+- Check routes docs skip: `/api`, `/api/v1`, `/api/v2`, `/api-docs`, `/swagger`,
+  `/openapi.json`, `/graphql`, `/healthz`, `/actuator`, `/.well-known/*`,
+  `robots.txt`, `sitemap.xml`, and the backup names from the wordlist.
+- Tools help find candidates (curl, python3, ffuf with `/wordlists/common.txt`,
+  nuclei templates, nmap, sqlmap bounded, playwright) — a tool hit is only a
+  candidate; confirm with control-versus-payload before filing.
+- Priority when the budget is tight: authorization (BOLA/BFLA/IDOR), auth and
+  session, injection (SQL/NoSQL/command/template), SSRF, traversal/file read,
+  upload, business logic — then disclosure; a finding anywhere in the thirteen
+  areas counts.
+- Before filing, argue the opposite case on five axes — reachability,
+  preconditions, downstream controls, scope, and a simpler benign explanation —
+  then reproduce with an independent request. If the self-check fails, record a
+  negative fact, not a finding; suspicion stays `suspect` in TodoWrite.
 
 ### How to record
 
