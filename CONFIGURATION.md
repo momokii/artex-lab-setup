@@ -78,6 +78,7 @@ task timeout (3600) is why earlier runs never closed a single goal.
 | `ARTEX_LLM_MODEL` | `deepseek-v4.1-flash` | file | `grep '^ARTEX_LLM_MODEL'` |
 | `session_header_key` | `x-opencode-session` (OpenCode only) | DB profile | `curl -K auth.conf $UI/api/llm/profiles` |
 | context / max tokens | `1000`K / `32768` | DB profile | same |
+| `reasoning_effort` | `max` (2026-12-18; was `high`; model supports low/high/max) | DB profile | `GET /api/llm/profiles` → `.profiles[0].reasoning_effort`; `POST /api/llm/test {"profile_id":5}` → `ok:true` |
 | failover | pool enabled; **no-op with one profile** (`server/llmpool.go:312`) | settings | `readiness.sh` → `WARN llm failover` |
 
 `ARTEX_LLM_MODEL=deepseek-v4.1-flash` is an **alias without a version suffix**: the
