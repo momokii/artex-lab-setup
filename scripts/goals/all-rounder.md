@@ -245,6 +245,21 @@ do not throw them away. Facts-only is for observations you cannot prove: suspici
 without a request/response differential, or notes with no security consequence.
 When a low-impact observation chains into something stronger, report the chain.
 
+### Closure audit — before the last area is marked met
+
+- `done` arrives the moment the last goal is proven, so a task can close with
+  budget and deadline still unused (task 60 closed at 36 of 60 minutes, 13,8M of
+  30M tokens). Before marking the last area met, audit your own coverage:
+  re-read all thirteen checklists and list every route × method × parameter ×
+  auth state you found; for each, confirm at least one live probe per
+  applicable sub-class was recorded.
+- Any applicable sub-class with no live probe recorded is a gap: probe it now
+  with the remaining budget instead of closing. N/A needs the request that
+  showed the feature absent.
+- Record the audit as one fact naming gaps found and what you probed; only then
+  may the last goal be marked met. If no gap remains, say so in that fact and
+  finish.
+
 ### Coverage — thirteen areas (OWASP WSTG)
 
 Each area is one deliverable and one goal — the tests inside an area are not

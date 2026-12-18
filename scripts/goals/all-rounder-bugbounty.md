@@ -192,6 +192,21 @@ Pick the smallest oracle that proves the class:
 - While unsure, keep it a hypothesis until the adversarial self-check and an
   independent re-test pass.
 
+### Closure audit — before the last area is marked met
+
+- `done` arrives the moment the last goal is proven, so a task can close with
+  budget and deadline still unused (task 60 closed at 36 of 60 minutes, 13,8M of
+  30M tokens). Before marking the last area met, audit your own coverage:
+  re-read all thirteen checklists and list every route × method × parameter ×
+  auth state you found; for each, confirm at least one live probe per
+  applicable sub-class was recorded.
+- Any applicable sub-class with no live probe recorded is a gap: probe it now
+  with the remaining budget instead of closing. N/A needs the request that
+  showed the feature absent.
+- Record the audit as one fact naming gaps found and what you probed; only then
+  may the last goal be marked met. If no gap remains, say so in that fact and
+  finish.
+
 ### How to record
 
 Cover the thirteen areas below in order. Each area is one deliverable and one
