@@ -120,6 +120,28 @@ Pick the smallest oracle that proves the class:
 - Path discovery: `/app/skills/api-recon/wordlists/api.txt` (curated API paths)
   and `/wordlists/common.txt` (general web-content paths, read-only).
 
+### Aggressive coverage (within the rules)
+
+- Stay inside the Rules of engagement — and inside them **do not hold back**:
+  every route × method × parameter × auth state on the surface you found gets
+  tried. Trying bounded variants is expected; a negative with its probes
+  recorded is progress, an untried possibility is not.
+- Work each area's WSTG list as a checklist: at least one live probe per
+  applicable sub-class per parameter/endpoint. For every parameter try the
+  variant set — wrong type (array/object vs scalar), duplicate keys, encodings
+  (`%2e`, `%2f`, double-encoded), unicode, null byte, alternate content-type
+  (JSON/form/text), method override (`X-HTTP-Method-Override`), headers
+  (`X-Forwarded-For`, `Host`, `X-Forwarded-Host`, `X-Original-URL`), and other
+  users' ids/cursors.
+- Drill anything unusual: a 5xx, error, length/timing change or reflected
+  marker gets follow-up variants before you close the route (control vs payload,
+  vary the value). Try to escalate a low observation into a chain before giving
+  up on it.
+- Never mark N/A from keywords in a bundle alone: send the requests that show
+  the feature is absent, and record them.
+- When the budget is running out, spend what remains on the open sub-classes of
+  the area you are in.
+
 ### How to record
 
 Cover the thirteen areas below in order. Each area is one deliverable and one

@@ -65,7 +65,7 @@ A new profile starts with `rate_per_second=0`.
 `workers × intent budget` exceeded the wrap-up reserve, so the settling drain
 skipped the final planner round — the only round that closes goals from facts. Also
 check `agents.run_seconds`: if it equals the task timeout, workers never yield.
-→ `workers=3`, `intent=400k`, `run_seconds=1200`, task budget 30M, timeout 7200;
+→ `workers=3`, `intent=450k`, `run_seconds=1200`, task budget 30M, timeout 7200;
 `readiness.sh` fails `dispatch math` if this is wrong.
 
 **A task pauses with `sandbox runner unavailable`**

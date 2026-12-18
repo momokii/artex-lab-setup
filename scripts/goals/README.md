@@ -60,7 +60,7 @@ ARTEX_TAILNET=1 ./scripts/artex-run.sh --target https://contoh.test \
 
 ```
 workers              3
-ARTEX_INTENT_BUDGET_TOKENS   400000
+ARTEX_INTENT_BUDGET_TOKENS   450000
 agents.run_seconds   1200      (worker menyerah tiap 20 menit, planner dapat ronde)
 ARTEX_TASK_BUDGET_TOKENS     30000000
 timeout              7200      (2 jam)
@@ -69,10 +69,13 @@ timeout              7200      (2 jam)
 Hasil: status **done**, **10/10 goal met**, 6 temuan, 1345 request (semua ke host
 target), 24,1M token, ~$1.03.
 
-Kenapa angka itu: `reserve = 5% × 30M = 1,5M`; drain maksimum `3 × 400k = 1,2M`
+Kenapa angka itu: `reserve = 5% × 30M = 1,5M`; drain maksimum `3 × 450k = 1,35M`
 < reserve, jadi hard ceiling tidak terlewati dan ronde planner terakhir tetap
-jalan. (Intent budget dinaikkan 2026-12-16: 250k/16 → 400k/24 turn, karena di
-task 55 beberapa intent kehabisan budget saat persiapan sebelum satu pun probe.) Dengan `run_seconds=3600` (sama dengan timeout) worker tidak pernah
+jalan. (Intent budget dinaikkan 2026-12-16: 250k/16 → 400k/24 turn, lalu 2026-12-17 →
+450k/30 karena di task 55 & 57–59 masih ada intent kehabisan budget saat
+persiapan sebelum satu pun probe. Ditambah bagian "Aggressive coverage" di
+prompt: tiap route×method×param×auth-state dicoba, variasi payload, N/A tidak
+dari keyword statis.) Dengan `run_seconds=3600` (sama dengan timeout) worker tidak pernah
 menyerah, planner tidak pernah dapat ronde, dan goal selalu terbuka.
 
 ## Aturan batas & regresi (ditambahkan 2026-12-16)
