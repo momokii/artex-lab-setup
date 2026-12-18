@@ -162,6 +162,10 @@ Pick the smallest oracle that proves the class:
   session, injection (SQL/NoSQL/command/template), SSRF, traversal/file read,
   upload, business logic — then disclosure; a finding anywhere in the thirteen
   areas counts.
+- TLS legacy probes: a modern client (OpenSSL 3) aborts TLS 1.0/1.1 locally on
+  legacy sigalg — that is the client, not the server. Re-test with
+  `openssl s_client -tls1_1 -cipher 'DEFAULT:@SECLEVEL=0'` (or the legacy
+  provider) before concluding legacy TLS is refused.
 - Before filing, argue the opposite case on five axes — reachability,
   preconditions, downstream controls, scope, and a simpler benign explanation —
   then reproduce with an independent request. If the self-check fails, record a
