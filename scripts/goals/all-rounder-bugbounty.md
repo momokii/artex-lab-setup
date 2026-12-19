@@ -171,42 +171,6 @@ Pick the smallest oracle that proves the class:
   then reproduce with an independent request. If the self-check fails, record a
   negative fact, not a finding; suspicion stays `suspect` in TodoWrite.
 
-### Think thoroughly — hypothesis, reflection, self-audit
-
-- Think before you send: for each planned probe, state the hypothesis ("if X,
-  the payload response differs from the control in Y"), the control baseline,
-  and the one cheapest request that would confirm or kill it. No blind requests.
-- After every tool result, pause and reflect: what it proves, what it rules
-  out, and the 1–3 best next probes; update your plan (TodoWrite) and keep
-  moving instead of drifting into unrelated reading.
-- When something looks interesting, generate at least two explanations (for
-  example a 5xx on an accepted value: input-validation bug vs upstream timeout
-  vs rate limiter vs unexpected query shape) and design one probe that
-  distinguishes them.
-- Before marking an area met or filing a finding, self-audit: re-read the
-  area's checklist and your notes and ask "what would a sharp reviewer say I
-  missed?" — test that gap first. Think thoroughly rather than trusting the
-  first explanation.
-- A negative is only evidence after two different values/methods show it; do
-  not loop on the same request and do not generalise from one sample.
-- While unsure, keep it a hypothesis until the adversarial self-check and an
-  independent re-test pass.
-
-### Closure audit — before the last area is marked met
-
-- `done` arrives the moment the last goal is proven, so a task can close with
-  budget and deadline still unused (task 60 closed at 36 of 60 minutes, 13,8M of
-  30M tokens). Before marking the last area met, audit your own coverage:
-  re-read all thirteen checklists and list every route × method × parameter ×
-  auth state you found; for each, confirm at least one live probe per
-  applicable sub-class was recorded.
-- Any applicable sub-class with no live probe recorded is a gap: probe it now
-  with the remaining budget instead of closing. N/A needs the request that
-  showed the feature absent.
-- Record the audit as one fact naming gaps found and what you probed; only then
-  may the last goal be marked met. If no gap remains, say so in that fact and
-  finish.
-
 ### How to record
 
 Cover the thirteen areas below in order. Each area is one deliverable and one
