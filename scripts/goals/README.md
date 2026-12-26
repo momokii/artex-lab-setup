@@ -80,7 +80,7 @@ menyerah, planner tidak pernah dapat ronde, dan goal selalu terbuka.
 
 ## Aturan batas & regresi (ditambahkan 2026-12-16)
 
-Benchmark task 55 (kevelry) menunjukkan gap: agent menguji limit **ilegal**
+Benchmark task 55 (target uji) menunjukkan gap: agent menguji limit **ilegal**
 (−1, 0, 999999, abc → 400) tetapi tidak pernah menguji **nilai sah di tepi**
 (`limit=101..200` → 500, temuan lama task 26 masih ada). Semua template input
 sekarang meminta matriks batas `min−1, min, min+1, max−1, max, max+1` termasuk

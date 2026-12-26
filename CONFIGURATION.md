@@ -124,7 +124,7 @@ scope for a single-target lab).
 
 | Warning | Why it is accepted |
 |---|---|
-| `egress-guard OFF` | The per-task egress proxy already enforces the task allowlist and blocks RFC1918/CGNAT/loopback/metadata. Enabling the guard edits the host firewall (`DOCKER-USER`), so it stays opt-in. |
+| `egress-guard OFF` | With `ARTEX_SANDBOX=required` the per-task egress proxy already enforces the task allowlist and blocks RFC1918/CGNAT/loopback/metadata; with `off` (this lab) there is no proxy at all. Enabling the guard edits the host firewall (`DOCKER-USER`), so it stays opt-in. |
 | `llm failover` no-op | A pool needs ≥2 profiles (`server/llmpool.go:312`). With one provider key there is no second profile to fall back to. |
 | `notify` empty | No notification endpoint is configured; findings stay in the panel and in exported reports. |
 

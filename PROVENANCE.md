@@ -74,9 +74,9 @@ and diff the SBOM component list against `go.mod` in the checkout.
 ## Why these caveats are in a setup repository
 
 Because the isolation choices in `CONFIGURATION.md` only make sense in this light:
-sandbox required, egress allowlist per task, no production credentials, loopback
-by default. If the software were official and audited, half of them would be
-optional. They are not optional here.
+sandbox `required` (per-task worker + egress proxy) or the explicit degraded
+`off`, no production credentials, loopback by default. If the software were
+official and audited, half of them would be optional. They are not optional here.
 
 ## Verification status of this repository's claims
 

@@ -67,7 +67,7 @@ Measured on this lab: after about three all-rounder runs a target is saturated â
 later runs re-find the same families. Stop when **a run adds no new finding
 class** compared with the previous run on that target.
 
-| Run on boxbox | List cost | New finding families |
+| Run on target A | List cost | New finding families |
 |---|---|---|
 | task 31 (all-rounder) | $0.54 | 4 |
 | task 32 (all-rounder) | $0.51 | 2 |
@@ -79,7 +79,7 @@ So the yield is not proportional to spend after the first two runs. One
 all-rounder per target per application version is the useful unit; then per-class
 runs only for classes not yet covered, and stop at the first zero-new-families
 result. A static site with no accounts yields nothing regardless of the goal â€”
-`kelanach.xyz` cost $0.69 for zero findings, which is why `quick-site.md` exists.
+a static site cost $0.69 for zero findings, which is why `quick-site.md` exists.
 
 ## Cost control
 
