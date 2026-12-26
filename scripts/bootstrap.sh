@@ -3,8 +3,8 @@ set -euo pipefail
 # shellcheck source=lib/compose.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib/compose.sh"
 
-TAG="v0.7.1"
-COMMIT="6479ed70f339057118e32b93df238850eed658b7"
+TAG="v0.7.2"
+COMMIT="1418228fc374b9df6bcb2fa1dded695571bf7ceb"
 
 cd "$LAB" || die "FAIL: $LAB not found"
 if [ ! -d artex/.git ]; then

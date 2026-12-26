@@ -47,7 +47,7 @@ Expected output (values differ, shape does not):
 Created artex/.env from .env.example.
 env invariants: ARTEX_BIND_ADDR=127.0.0.1, ARTEX_SANDBOX=required|off, ARTEX_NOISE_PROFILE=quiet, ...
 env generated : POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (values not printed)
-ARTEX source pinned at v0.7.1 (6479ed70f339057118e32b93df238850eed658b7)
+ARTEX source pinned at v0.7.2 (1418228fc374b9df6bcb2fa1dded695571bf7ceb)
 Next: put OPENAI_API_KEY or ANTHROPIC_API_KEY in artex/.env, then ./scripts/up.sh
 ```
 
@@ -168,7 +168,7 @@ Expected:
 verify: default ui=127.0.0.1:8787 wildcard-bind=no proxy=loopback
 verify: juice-shop-ports=none
 verify: tailnet-profile ui=<ip>:<port> loopback-8788=yes wildcard-bind=no stale-8787=no
-verify: source=6479ed7 env=600 sandbox=required compose=valid
+verify: source=1418228 env=600 sandbox=off compose=valid
 ...
 0 hard failure(s), 3 warning(s)
 readiness: OK
@@ -202,7 +202,7 @@ ARTEX_TAILNET=1 ./scripts/artex-run.sh --target http://juice-shop:3000 \
 
 | Area | Expected |
 |---|---|
-| Source | `git -C artex rev-parse HEAD` = `6479ed70f339057118e32b93df238850eed658b7`, tag `v0.7.1`, tree clean |
+| Source | `git -C artex rev-parse HEAD` = `1418228fc374b9df6bcb2fa1dded695571bf7ceb`, tag `v0.7.2`, tree clean |
 | Files | `.env` mode 600, `keys/` 700, `.lab-jwt` and `.lab-admin-password` 600 |
 | Ports | UI on loopback or the tailnet address; 8788 loopback only; target has no host port |
 | Runtime | `ARTEX_SANDBOX=off` (degraded, unrestricted egress) or `required` (per-task sandbox), `ARTEX_NOISE_PROFILE=quiet`, `ARTEX_DNS_RESOLVERS=off` |

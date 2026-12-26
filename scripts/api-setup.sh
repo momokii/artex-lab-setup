@@ -149,7 +149,7 @@ body = {
     "base_url": os.environ["BASE_URL"],
     "api_key": os.environ["KEY"],
     "session_header_key": os.environ["SESSION_HDR"],
-    "user_agent": "artex/0.7.1",
+    "user_agent": "artex/0.7.2",
     "context_window_k": 1000,
     "max_tokens": 32768,
     "reasoning_effort": "high",

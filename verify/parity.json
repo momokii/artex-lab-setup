@@ -2,8 +2,8 @@
   "schema_version": 1,
   "artex": {
     "repo": "https://github.com/BaaRai/ARTEX",
-    "tag": "v0.7.1",
-    "commit": "6479ed70f339057118e32b93df238850eed658b7"
+    "tag": "v0.7.2",
+    "commit": "1418228fc374b9df6bcb2fa1dded695571bf7ceb"
   },
   "compose": {
     "min_version": "2.24.4"

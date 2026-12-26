@@ -1,6 +1,6 @@
 # artex-lab-setup
 
-Reproducible, end-to-end setup for **ARTEX v0.7.1** as it runs on this VM: an
+Reproducible, end-to-end setup for **ARTEX v0.7.2** as it runs on this VM: an
 isolated offensive-security lab with a hard sandbox, an egress allowlist per task,
 a cost/behaviour budget, and a durable record of results.
 
@@ -14,7 +14,7 @@ machine, and the restore procedure in `RUNBOOK.md` has been written but not
 executed.
 
 ```
-ARTEX source : https://github.com/BaaRai/ARTEX  tag v0.7.1  commit 6479ed70f339057118e32b93df238850eed658b7
+ARTEX source : https://github.com/BaaRai/ARTEX  tag v0.7.2  commit 1418228fc374b9df6bcb2fa1dded695571bf7ceb
 License      : AGPL-3.0 (ARTEX), this repo's scripts are copied from the lab
 Status       : BaaRai is a COMMUNITY CONTINUATION, not the official project
 ```

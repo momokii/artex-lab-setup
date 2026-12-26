@@ -8,8 +8,8 @@ fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 CHECK="$LAB/scripts/lib/verify-config.py"
 
 # --- source pin, secrets, sandbox -------------------------------------------
-test "$(git rev-parse HEAD)" = "6479ed70f339057118e32b93df238850eed658b7" \
-  || fail "source is not pinned to 6479ed70f339057118e32b93df238850eed658b7"
+test "$(git rev-parse HEAD)" = "1418228fc374b9df6bcb2fa1dded695571bf7ceb" \
+  || fail "source is not pinned to 1418228fc374b9df6bcb2fa1dded695571bf7ceb"
 # A dirty tree means the running code is not the pinned code. HEAD alone cannot
 # tell, and the previous version of this script only compared HEAD.
 dirty=$(git status --porcelain | wc -l)
@@ -84,4 +84,4 @@ if cid=$(dc ps -q artex 2>/dev/null) && [ -n "$cid" ]; then
   fi
 fi
 
-echo "verify: source=$(git rev-parse --short HEAD) env=600 sandbox=required compose=valid"
+echo "verify: source=$(git rev-parse --short HEAD) env=600 sandbox=${SANDBOX_MODE:-?} compose=valid"

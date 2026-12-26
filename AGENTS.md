@@ -15,7 +15,7 @@ it — do not adjust the expectation.
 1. **Read** `README.md`, `SETUP.md`, `CONFIGURATION.md`. Do not start until you
    know which profile you are installing: loopback (default) or Tailnet (opt-in).
 2. **Bootstrap.** `./scripts/bootstrap.sh`
-   - Clones `BaaRai/ARTEX` at tag `v0.7.1`, commit `6479ed70…`; refuses any other commit.
+   - Clones `BaaRai/ARTEX` at tag `v0.7.2`, commit `1418228f…`; refuses any other commit.
    - Copies `.env.example` → `.env`, enforces the invariants, and **generates**
      `POSTGRES_PASSWORD` and `ARTEX_RUNNER_TOKEN`. Without the runner token
      `docker-compose.yml` refuses to start.
